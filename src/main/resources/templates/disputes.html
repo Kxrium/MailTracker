@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Disputes – JKUAT Registry</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+            --blue:#1d4ed8;--blue-dark:#1e3a8a;--blue-light:#eff6ff;
+            --sidebar-w:220px;--radius:10px;--border:#e5e7eb;
+            --text:#111827;--muted:#6b7280;--bg:#f3f6fb;
+            --shadow:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);
+            --shadow-md:0 4px 16px rgba(0,0,0,.09);
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;}
+
+        /* ── SIDEBAR ── */
+        .sidebar{width:var(--sidebar-w);background:white;border-right:1px solid var(--border);position:fixed;top:0;left:0;height:100vh;display:flex;flex-direction:column;z-index:50;overflow-y:auto;}
+        .sidebar-brand{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--border);}
+        .brand-logo{width:34px;height:34px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:13px;flex-shrink:0;}
+        .brand-text strong{display:block;font-size:13px;font-weight:700;}
+        .brand-text span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;}
+        .sidebar-nav{padding:10px;flex:1;}
+        .nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;text-decoration:none;color:#374151;font-size:13px;font-weight:500;margin-bottom:2px;transition:all .15s;}
+        .nav-item svg{flex-shrink:0;width:16px;height:16px;opacity:.6;}
+        .nav-item:hover{background:var(--blue-light);color:var(--blue);}
+        .nav-item:hover svg{opacity:1;}
+        .nav-item.active{background:var(--blue);color:white;}
+        .nav-item.active svg{opacity:1;}
+        .sidebar-footer{padding:10px;border-top:1px solid var(--border);}
+        .nav-item.logout{color:#dc2626;}
+        .nav-item.logout:hover{background:#fee2e2;color:#b91c1c;}
+
+        /* ── MAIN ── */
+        .main-wrap{margin-left:var(--sidebar-w);display:flex;flex-direction:column;min-height:100vh;}
+
+        /* ── TOPBAR ── */
+        .topbar{height:56px;background:white;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:40;}
+        .breadcrumb{font-size:11px;color:var(--muted);}
+        .breadcrumb span{color:var(--blue);font-weight:600;}
+        .topbar-search{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 12px;width:220px;}
+        .topbar-search input{border:none;background:transparent;font-size:13px;color:var(--text);width:100%;outline:none;font-family:inherit;}
+        .topbar-right{display:flex;align-items:center;gap:10px;}
+        .icon-btn{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:white;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);transition:all .15s;}
+        .icon-btn:hover{background:var(--blue-light);color:var(--blue);}
+        .user-chip{display:flex;align-items:center;gap:9px;cursor:pointer;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:white;position:relative;}
+        .user-chip:hover{background:var(--blue-light);}
+        .u-avatar{width:28px;height:28px;border-radius:6px;background:var(--blue);color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+        .u-name{font-size:12px;font-weight:600;}
+        .u-role{font-size:10px;color:var(--muted);}
+        .dropdown{display:none;position:absolute;top:calc(100% + 8px);right:0;background:white;border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-md);min-width:210px;z-index:100;overflow:hidden;}
+        .dropdown.open{display:block;}
+        .dd-header{padding:12px 14px;border-bottom:1px solid var(--border);background:#fafafa;}
+        .dd-name{font-weight:600;font-size:13px;}
+        .dd-email{font-size:11px;color:var(--muted);margin-top:1px;}
+        .dd-role-tag{margin-top:6px;display:inline-block;font-size:10px;background:var(--blue-light);color:var(--blue);padding:2px 8px;border-radius:20px;font-weight:600;}
+        .dd-body{padding:6px;}
+        .dd-link{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;text-decoration:none;font-size:13px;color:#dc2626;}
+        .dd-link:hover{background:#fee2e2;}
+
+        /* ── PAGE ── */
+        .page{padding:24px;flex:1;}
+        .page-eyebrow{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-bottom:2px;}
+        .page-title{font-size:22px;font-weight:700;}
+        .page-sub{font-size:13px;color:var(--muted);margin-top:3px;margin-bottom:20px;}
+
+        /* ── ALERTS ── */
+        .alert{padding:11px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+        .alert-success{background:#dcfce7;color:#166534;border:1px solid #bbf7d0;}
+        .alert-error{background:#fee2e2;color:#991b1b;border:1px solid #fecaca;}
+
+        /* ── TOP GRID: form + summary ── */
+        .top-grid{display:grid;grid-template-columns:1fr 296px;gap:20px;margin-bottom:20px;align-items:start;}
+
+        /* ── FORM CARD ── */
+        .form-card{background:white;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+        .fc-header{padding:15px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+        .fc-icon{width:30px;height:30px;border-radius:7px;background:#fee2e2;display:flex;align-items:center;justify-content:center;color:#dc2626;flex-shrink:0;}
+        .fc-icon svg{width:14px;height:14px;}
+        .fc-title{font-size:13px;font-weight:700;}
+        .fc-sub{font-size:11px;color:var(--muted);margin-top:1px;}
+        .fc-body{padding:18px 20px;}
+
+        .form-group{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;}
+        .form-group:last-child{margin-bottom:0;}
+        .form-label{font-size:12px;font-weight:600;color:#374151;}
+        .form-input,.form-select,.form-textarea{padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);font-family:inherit;outline:none;transition:border-color .15s;background:white;width:100%;}
+        .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,78,216,.08);}
+        .form-input::placeholder{color:#9ca3af;}
+        .form-textarea{resize:vertical;min-height:90px;}
+        .form-textarea::placeholder{color:#9ca3af;}
+
+        /* search row */
+        .search-row{display:flex;gap:8px;}
+        .search-row .form-input{flex:1;}
+        .btn-search{padding:9px 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:600;font-family:inherit;background:white;color:var(--muted);cursor:pointer;transition:all .15s;white-space:nowrap;}
+        .btn-search:hover{background:var(--bg);color:var(--text);}
+
+        /* item preview */
+        .item-preview{display:none;margin-top:8px;padding:10px 12px;background:var(--blue-light);border:1px solid #bfdbfe;border-radius:8px;}
+        .preview-id{font-size:12px;font-weight:700;color:var(--blue);font-family:monospace;}
+        .preview-detail{font-size:11px;color:#374151;margin-top:2px;}
+        .not-found{display:none;margin-top:8px;padding:10px 12px;background:#fee2e2;border:1px solid #fecaca;border-radius:8px;font-size:12px;color:#991b1b;}
+
+        .divider-or{display:flex;align-items:center;gap:8px;margin:12px 0;}
+        .divider-or::before,.divider-or::after{content:'';flex:1;height:1px;background:var(--border);}
+        .divider-or span{font-size:11px;color:var(--muted);font-weight:600;}
+
+        .fc-footer{padding:14px 20px;border-top:1px solid var(--border);background:#fafafa;display:flex;justify-content:flex-end;}
+        .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:8px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;border:none;transition:all .15s;text-decoration:none;}
+        .btn-danger{background:#dc2626;color:white;}
+        .btn-danger:hover{background:#b91c1c;}
+        .btn-ghost{background:white;color:var(--text);border:1px solid var(--border);}
+        .btn-ghost:hover{background:var(--bg);}
+
+        /* ── SUMMARY SIDE PANEL ── */
+        .side-stack{display:flex;flex-direction:column;gap:14px;}
+        .side-card{background:white;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+        .sc-header{padding:13px 16px;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;}
+
+        /* stat */
+        .stat-body{padding:20px 16px;text-align:center;}
+        .stat-num{font-size:48px;font-weight:700;color:#dc2626;line-height:1;}
+        .stat-label{font-size:12px;color:var(--muted);margin-top:6px;}
+        .stat-divider{height:1px;background:var(--border);margin:14px 0;}
+        .stat-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;}
+        .stat-row-label{font-size:12px;color:var(--muted);}
+        .stat-row-value{font-size:13px;font-weight:600;}
+        .stat-row-value.green{color:#059669;}
+        .stat-row-value.amber{color:#d97706;}
+
+        /* info card */
+        .info-list{padding:14px 16px;display:flex;flex-direction:column;gap:10px;}
+        .info-item{display:flex;gap:10px;align-items:flex-start;}
+        .info-dot{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+        .info-dot.red{background:#fee2e2;}
+        .info-dot.amber{background:#fffbeb;}
+        .info-dot.green{background:#dcfce7;}
+        .info-dot svg{width:10px;height:10px;}
+        .info-dot.red svg{color:#dc2626;}
+        .info-dot.amber svg{color:#d97706;}
+        .info-dot.green svg{color:#059669;}
+        .info-text{font-size:12px;color:#374151;line-height:1.4;}
+
+        /* ── DISPUTES LIST ── */
+        .list-card{background:white;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+        .list-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;}
+        .list-title{font-size:13px;font-weight:700;}
+        .list-search{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 12px;width:220px;}
+        .list-search input{border:none;background:transparent;font-size:12px;color:var(--text);width:100%;outline:none;font-family:inherit;}
+        .list-search input::placeholder{color:#9ca3af;}
+
+        .dispute-item{
+            padding:16px 20px;border-bottom:1px solid var(--border);
+            transition:background .1s;
+        }
+        .dispute-item:last-child{border-bottom:none;}
+        .dispute-item:hover{background:#fafafa;}
+
+        .dispute-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:10px;}
+        .dispute-id{font-size:13px;font-weight:700;color:var(--blue);font-family:monospace;}
+        .dispute-badges{display:flex;align-items:center;gap:6px;}
+        .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap;}
+        .badge-open{background:#fee2e2;color:#991b1b;}
+        .badge-review{background:#fffbeb;color:#854d0e;}
+        .badge-resolved{background:#dcfce7;color:#166534;}
+        .badge-priority-NORMAL{background:#f3f4f6;color:#374151;}
+        .badge-priority-URGENT{background:#fef9c3;color:#854d0e;}
+        .badge-priority-CRITICAL{background:#fee2e2;color:#991b1b;}
+
+        .dispute-desc{font-size:13px;color:#374151;line-height:1.5;margin-bottom:8px;}
+        .dispute-meta{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+        .meta-dot{width:3px;height:3px;border-radius:50%;background:#d1d5db;}
+        .meta-name{font-weight:600;color:#374151;}
+
+        .dispute-actions{display:flex;align-items:center;gap:8px;}
+        .btn-resolve{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;border:none;background:#059669;color:white;transition:all .15s;}
+        .btn-resolve:hover{background:#047857;}
+        .btn-audit{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:7px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:white;color:var(--text);text-decoration:none;transition:all .15s;}
+        .btn-audit:hover{background:var(--bg);}
+
+        .empty-state{text-align:center;padding:36px;color:var(--muted);font-size:13px;}
+        .empty-icon{width:44px;height:44px;border-radius:50%;background:#dcfce7;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;}
+        .empty-icon svg{color:#059669;}
+    </style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═══ -->
+<div class="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-logo">JK</div>
+        <div class="brand-text">
+            <strong>JKUAT Registry</strong>
+            <span>Mail &amp; Logistics</span>
+        </div>
+    </div>
+    <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Dashboard
+        </a>
+        <a href="/dispatch" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 4v16m8-8H4"/></svg>
+            Register Item
+        </a>
+        <a href="/custody" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-4-4v8m0 0l-3-3m3 3l3-3"/></svg>
+            Custody Transfer
+        </a>
+        <a href="/status" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Update Status
+        </a>
+        <a href="/priority" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 4h18M3 9h14M3 14h10M3 19h6"/></svg>
+            Priority Update
+        </a>
+        <a href="/otp" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+            OTP Verification
+        </a>
+        <a href="/audit" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            Audit Trail
+        </a>
+        <a href="/disputes" class="nav-item active">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+            Disputes
+        </a>
+        <a href="/reports" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            Reports
+        </a>
+        <a href="/users" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+            Manage Users
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <a th:href="@{/logout}" class="nav-item logout">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            Logout
+        </a>
+    </div>
+</div>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main-wrap">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+        <div class="breadcrumb">Operations / <span>Disputes</span></div>
+        <div class="topbar-search">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#9ca3af" stroke-width="2" style="flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" placeholder="Search records..."/>
+        </div>
+        <div class="topbar-right">
+            <button class="icon-btn">
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+            </button>
+            <button class="icon-btn">
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+            </button>
+            <div class="user-chip" onclick="toggleDD(event)">
+                <div class="u-avatar" th:text="${#strings.toUpperCase(#strings.substring(currentUser.fullName,0,1))}">A</div>
+                <div>
+                    <div class="u-name" th:text="${currentUser.fullName}">Admin User</div>
+                    <div class="u-role" th:text="${currentUser.role == T(com.jkuat.maildelivery.model.User.Role).REGISTRY_STAFF ? 'Registry Staff' : currentUser.role == T(com.jkuat.maildelivery.model.User.Role).RECIPIENT_STAFF ? 'Recipient Staff' : currentUser.role == T(com.jkuat.maildelivery.model.User.Role).COURIER ? 'Courier' : 'Recipient'}">Registry Staff</div>
+                </div>
+                <div class="dropdown" id="userDropdown">
+                    <div class="dd-header">
+                        <div class="dd-name" th:text="${currentUser.fullName}">Admin User</div>
+                        <div class="dd-email" th:text="${currentUser.email}">admin@jkuat.ac.ke</div>
+                        <div class="dd-role-tag" th:text="${currentUser.role == T(com.jkuat.maildelivery.model.User.Role).REGISTRY_STAFF ? 'Registry Staff' : currentUser.role == T(com.jkuat.maildelivery.model.User.Role).RECIPIENT_STAFF ? 'Recipient Staff' : currentUser.role == T(com.jkuat.maildelivery.model.User.Role).COURIER ? 'Courier' : 'Recipient'}">Registry Staff</div>
+                    </div>
+                    <div class="dd-body">
+                        <a th:href="@{/logout}" class="dd-link">
+                            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                            Sign out
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- PAGE -->
+    <div class="page">
+        <div class="page-eyebrow">Operations</div>
+        <h1 class="page-title">Dispute Management</h1>
+        <p class="page-sub">Flag delivery issues and resolve open disputes requiring attention.</p>
+
+        <div th:if="${success}" class="alert alert-success">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span th:text="${success}"></span>
+        </div>
+        <div th:if="${error}" class="alert alert-error">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+            <span th:text="${error}"></span>
+        </div>
+
+        <!-- TOP ROW: flag form + summary panels -->
+        <div class="top-grid">
+
+            <!-- Flag a dispute -->
+            <div class="form-card">
+                <div class="fc-header">
+                    <div class="fc-icon">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                    </div>
+                    <div>
+                        <div class="fc-title">Flag a Dispute</div>
+                        <div class="fc-sub">Search for a delivery item and report the issue</div>
+                    </div>
+                </div>
+
+                <form th:action="@{/disputes/flag}" method="post" id="disputeForm">
+                    <div class="fc-body">
+
+                        <!-- Search by ID -->
+                        <div class="form-group">
+                            <label class="form-label">Search Delivery Item by ID</label>
+                            <div class="search-row">
+                                <input type="text" id="searchDeliveryId" class="form-input"
+                                       placeholder="e.g. DEL-2026-ABC123"
+                                       oninput="searchItem(this.value)"/>
+                                <button type="button" class="btn-search"
+                                        onclick="searchItem(document.getElementById('searchDeliveryId').value)">
+                                    Search
+                                </button>
+                            </div>
+                            <div class="item-preview" id="itemPreview">
+                                <div class="preview-id" id="previewId"></div>
+                                <div class="preview-detail" id="previewDetail"></div>
+                            </div>
+                            <div class="not-found" id="notFound">
+                                No item found with that ID. Please check and try again.
+                            </div>
+                            <input type="hidden" name="deliveryId" id="selectedDeliveryId"/>
+                        </div>
+
+                        <!-- Or select from dropdown -->
+                        <div class="divider-or"><span>or select from list</span></div>
+
+                        <div class="form-group">
+                            <label class="form-label">Select from Item List</label>
+                            <select class="form-select" id="itemDropdown" onchange="selectFromDropdown(this)">
+                                <option value="">Select item…</option>
+                                <option th:each="item : ${items}"
+                                        th:value="${item.deliveryId}"
+                                        th:text="${item.deliveryId + ' — ' + item.destination}">
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label class="form-label">Dispute Description <span style="color:#dc2626;">*</span></label>
+                            <textarea name="description" class="form-textarea"
+                                      placeholder="Describe the issue in detail — missing item, wrong recipient, damaged package, etc."
+                                      required></textarea>
+                        </div>
+
+                    </div>
+                    <div class="fc-footer">
+                        <a href="/dashboard" class="btn btn-ghost" style="margin-right:8px;">Cancel</a>
+                        <button type="submit" class="btn btn-danger" onclick="return validateDispute()">
+                            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                            Flag as Disputed
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Right side panels -->
+            <div class="side-stack">
+
+                <!-- Dispute summary stats -->
+                <div class="side-card">
+                    <div class="sc-header">Dispute Summary</div>
+                    <div class="stat-body">
+                        <div class="stat-num" th:text="${#lists.size(openDisputes)}">0</div>
+                        <div class="stat-label">Open disputes requiring attention</div>
+                        <div class="stat-divider"></div>
+                        <div class="stat-row">
+                            <span class="stat-row-label">Resolved (all time)</span>
+                            <span class="stat-row-value green" th:text="${resolvedCount != null ? resolvedCount : 0}">0</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-row-label">Under review</span>
+                            <span class="stat-row-value amber" th:text="${underReviewCount != null ? underReviewCount : 0}">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Guidelines -->
+                <div class="side-card">
+                    <div class="sc-header">When to Flag</div>
+                    <div class="info-list">
+                        <div class="info-item">
+                            <div class="info-dot red">
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M6 18L18 6M6 6l12 12"/></svg>
+                            </div>
+                            <p class="info-text">Item delivered to the wrong recipient or location.</p>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-dot amber">
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 9v2m0 4h.01"/></svg>
+                            </div>
+                            <p class="info-text">Package arrived damaged or with missing contents.</p>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-dot red">
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M6 18L18 6M6 6l12 12"/></svg>
+                            </div>
+                            <p class="info-text">Recipient denies collection despite VERIFIED status.</p>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-dot amber">
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 9v2m0 4h.01"/></svg>
+                            </div>
+                            <p class="info-text">Item marked delivered but never left the registry.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div><!-- /top-grid -->
+
+        <!-- OPEN DISPUTES LIST -->
+        <div class="list-card">
+            <div class="list-header">
+                <div class="list-title">
+                    Open Disputes
+                    <span th:if="${!#lists.isEmpty(openDisputes)}"
+                          style="font-weight:400;color:var(--muted);font-size:12px;"
+                          th:text="'(' + ${#lists.size(openDisputes)} + ')'"></span>
+                </div>
+                <div class="list-search">
+                    <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#9ca3af" stroke-width="2" style="flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                    <input type="text" placeholder="Search by delivery ID..." oninput="searchDisputes(this.value)"/>
+                </div>
+            </div>
+
+            <div id="disputesList">
+                <!-- Empty state -->
+                <div th:if="${#lists.isEmpty(openDisputes)}" class="empty-state">
+                    <div class="empty-icon">
+                        <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    No open disputes at the moment. All items are in good standing.
+                </div>
+
+                <!-- Dispute items -->
+                <div th:each="dispute : ${openDisputes}"
+                     class="dispute-item"
+                     th:attr="data-id=${dispute.deliveryItem.deliveryId}">
+
+                    <div class="dispute-top">
+                        <span class="dispute-id" th:text="${dispute.deliveryItem.deliveryId}">DEL-2026-001</span>
+                        <div class="dispute-badges">
+                            <span class="badge"
+                                  th:classappend="'badge-priority-' + ${dispute.deliveryItem.priority.name()}"
+                                  th:text="${dispute.deliveryItem.priority}">NORMAL</span>
+                            <span class="badge badge-open"
+                                  th:text="${dispute.status}">OPEN</span>
+                        </div>
+                    </div>
+
+                    <p class="dispute-desc" th:text="${dispute.description}">Dispute description here.</p>
+
+                    <div class="dispute-meta">
+                        <span>Raised by</span>
+                        <span class="meta-name" th:text="${dispute.raisedBy.fullName}">John Doe</span>
+                        <span class="meta-dot"></span>
+                        <span th:text="${#temporals.format(dispute.createdAt,'dd MMM yyyy, HH:mm')}">01 Jan 2026, 09:00</span>
+                        <span class="meta-dot"></span>
+                        <span th:text="'→ ' + ${dispute.deliveryItem.destination}">→ Library Block</span>
+                    </div>
+
+                    <div class="dispute-actions">
+                        <form th:action="@{/disputes/resolve/{id}(id=${dispute.disputeId})}" method="post" style="display:inline;">
+                            <button type="submit" class="btn-resolve">
+                                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+                                Mark Resolved
+                            </button>
+                        </form>
+                        <a th:href="@{/audit/{id}(id=${dispute.deliveryItem.deliveryId})}" class="btn-audit">
+                            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                            Audit Trail
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /page -->
+</div><!-- /main-wrap -->
+
+<script>
+    /* ── Build item data from dropdown ── */
+    function buildItemsData() {
+        return Array.from(document.querySelectorAll('#itemDropdown option'))
+            .filter(o => o.value)
+            .map(o => ({ id: o.value, text: o.textContent }));
+    }
+
+    /* ── Search by typed ID ── */
+    function searchItem(query) {
+        const preview  = document.getElementById('itemPreview');
+        const notFound = document.getElementById('notFound');
+        const hidden   = document.getElementById('selectedDeliveryId');
+
+        if (!query || query.length < 3) {
+            preview.style.display = 'none';
+            notFound.style.display = 'none';
+            hidden.value = '';
+            return;
+        }
+        const found = buildItemsData().find(i => i.id.toLowerCase().includes(query.toLowerCase()));
+        if (found) {
+            document.getElementById('previewId').textContent     = found.id;
+            document.getElementById('previewDetail').textContent = found.text;
+            preview.style.display  = 'block';
+            notFound.style.display = 'none';
+            hidden.value = found.id;
+            document.getElementById('itemDropdown').value = found.id;
+        } else {
+            preview.style.display  = 'none';
+            notFound.style.display = 'block';
+            hidden.value = '';
+        }
+    }
+
+    /* ── Select from dropdown ── */
+    function selectFromDropdown(select) {
+        const hidden   = document.getElementById('selectedDeliveryId');
+        const preview  = document.getElementById('itemPreview');
+        const notFound = document.getElementById('notFound');
+        if (select.value) {
+            document.getElementById('previewId').textContent     = select.value;
+            document.getElementById('previewDetail').textContent = select.options[select.selectedIndex].text;
+            preview.style.display  = 'block';
+            notFound.style.display = 'none';
+            hidden.value = select.value;
+            document.getElementById('searchDeliveryId').value = select.value;
+        } else {
+            preview.style.display = 'none';
+            hidden.value = '';
+        }
+    }
+
+    /* ── Validate before submit ── */
+    function validateDispute() {
+        if (!document.getElementById('selectedDeliveryId').value) {
+            alert('Please search for and select a delivery item first.');
+            return false;
+        }
+        return true;
+    }
+
+    /* ── Search open disputes list ── */
+    function searchDisputes(query) {
+        document.querySelectorAll('#disputesList .dispute-item').forEach(el => {
+            const id = (el.dataset.id || '').toLowerCase();
+            el.style.display = (!query || id.includes(query.toLowerCase())) ? 'block' : 'none';
+        });
+    }
+
+    /* ── User dropdown ── */
+    function toggleDD(e) {
+        e.stopPropagation();
+        document.getElementById('userDropdown').classList.toggle('open');
+    }
+    document.addEventListener('click', () => {
+        document.getElementById('userDropdown').classList.remove('open');
+    });
+</script>
+</body>
+</html>

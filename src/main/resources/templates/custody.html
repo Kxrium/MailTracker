@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Custody Transfer – JKUAT Registry</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+            --blue:#1d4ed8;--blue-dark:#1e3a8a;--blue-light:#eff6ff;
+            --sidebar-w:220px;--radius:10px;--border:#e5e7eb;
+            --text:#111827;--muted:#6b7280;--bg:#f3f6fb;
+            --shadow:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);
+            --shadow-md:0 4px 16px rgba(0,0,0,.09);
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;}
+
+        .sidebar{width:var(--sidebar-w);background:white;border-right:1px solid var(--border);position:fixed;top:0;left:0;height:100vh;display:flex;flex-direction:column;z-index:50;overflow-y:auto;}
+        .sidebar-brand{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--border);}
+        .brand-logo{width:34px;height:34px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:13px;flex-shrink:0;}
+        .brand-text strong{display:block;font-size:13px;font-weight:700;}
+        .brand-text span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;}
+        .sidebar-nav{padding:10px;flex:1;}
+        .nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;text-decoration:none;color:#374151;font-size:13px;font-weight:500;margin-bottom:2px;transition:all .15s;}
+        .nav-item svg{flex-shrink:0;width:16px;height:16px;opacity:.6;}
+        .nav-item:hover{background:var(--blue-light);color:var(--blue);}
+        .nav-item:hover svg{opacity:1;}
+        .nav-item.active{background:var(--blue);color:white;}
+        .nav-item.active svg{opacity:1;}
+        .sidebar-footer{padding:10px;border-top:1px solid var(--border);}
+        .nav-item.logout{color:#dc2626;}
+        .nav-item.logout:hover{background:#fee2e2;color:#b91c1c;}
+
+        .main-wrap{margin-left:var(--sidebar-w);display:flex;flex-direction:column;min-height:100vh;}
+
+        .topbar{height:56px;background:white;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:40;}
+        .breadcrumb{font-size:11px;color:var(--muted);}
+        .breadcrumb span{color:var(--blue);font-weight:600;}
+        .topbar-search{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 12px;width:220px;}
+        .topbar-search input{border:none;background:transparent;font-size:13px;color:var(--text);width:100%;outline:none;font-family:inherit;}
+        .topbar-right{display:flex;align-items:center;gap:10px;}
+        .icon-btn{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:white;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);transition:all .15s;}
+        .icon-btn:hover{background:var(--blue-light);color:var(--blue);}
+        .user-chip{display:flex;align-items:center;gap:9px;cursor:pointer;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:white;position:relative;}
+        .user-chip:hover{background:var(--blue-light);}
+        .u-avatar{width:28px;height:28px;border-radius:6px;background:var(--blue);color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+        .u-name{font-size:12px;font-weight:600;}
+        .u-role{font-size:10px;color:var(--muted);}
+        .dropdown{display:none;position:absolute;top:calc(100% + 8px);right:0;background:white;border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-md);min-width:210px;z-index:100;overflow:hidden;}
+        .dropdown.open{display:block;}
+        .dd-header{padding:12px 14px;border-bottom:1px solid var(--border);background:#fafafa;}
+        .dd-name{font-weight:600;font-size:13px;}
+        .dd-email{font-size:11px;color:var(--muted);margin-top:1px;}
+        .dd-role-tag{margin-top:6px;display:inline-block;font-size:10px;background:var(--blue-light);color:var(--blue);padding:2px 8px;border-radius:20px;font-weight:600;}
+        .dd-body{padding:6px;}
+        .dd-link{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;text-decoration:none;font-size:13px;color:#dc2626;}
+        .dd-link:hover{background:#fee2e2;}
+
+        .page{padding:24px;flex:1;}
+        .page-eyebrow{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-bottom:2px;}
+        .page-title{font-size:22px;font-weight:700;}
+        .page-sub{font-size:13px;color:var(--muted);margin-top:3px;margin-bottom:20px;}
+
+        .alert{padding:11px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;}
+        .alert-success{background:#dcfce7;color:#166534;border:1px solid #bbf7d0;}
+        .alert-error{background:#fee2e2;color:#991b1b;border:1px solid #fecaca;}
+
+        .content-grid{display:grid;grid-template-columns:1fr 296px;gap:20px;align-items:start;}
+
+        .form-card{background:white;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+        .fc-section{padding:18px 20px;border-bottom:1px solid var(--border);}
+        .fc-section:last-of-type{border-bottom:none;}
+
+        .section-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+        .section-icon{width:28px;height:28px;border-radius:7px;background:var(--blue-light);display:flex;align-items:center;justify-content:center;color:var(--blue);flex-shrink:0;}
+        .section-icon svg{width:14px;height:14px;}
+        .section-title-text{font-size:13px;font-weight:700;}
+
+        .selected-count{
+            margin-left:auto;background:var(--blue);color:white;
+            font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;
+        }
+
+        .items-list{display:flex;flex-direction:column;gap:6px;}
+
+        .select-all-row{
+            display:flex;align-items:center;gap:10px;
+            padding:8px 12px;border-radius:8px;background:var(--bg);
+            border:1px dashed var(--border);margin-bottom:4px;cursor:pointer;
+        }
+
+        .select-all-row label{
+            font-size:12px;font-weight:600;color:var(--blue);cursor:pointer;
+        }
+
+        .select-all-row input[type="checkbox"]{
+            width:15px;height:15px;accent-color:var(--blue);cursor:pointer;
+        }
+
+        .item-row{
+            display:flex;align-items:flex-start;gap:12px;
+            padding:11px 14px;border:1.5px solid var(--border);
+            border-radius:9px;cursor:pointer;transition:all .15s;background:white;
+        }
+
+        .item-row:hover{
+            border-color:#93c5fd;background:#fafcff;
+        }
+
+        .item-row.checked{
+            border-color:var(--blue);background:var(--blue-light);
+        }
+
+        .item-row input[type="checkbox"]{
+            width:15px;height:15px;accent-color:var(--blue);cursor:pointer;flex-shrink:0;margin-top:2px;
+        }
+
+        .item-info{flex:1;min-width:0;}
+        .item-id{font-size:12px;font-weight:700;color:var(--blue);font-family:monospace;}
+        .item-track{font-size:10px;color:var(--muted);margin-bottom:3px;}
+        .item-desc{font-size:12px;color:var(--text);font-weight:500;}
+        .item-meta{font-size:11px;color:var(--muted);margin-top:2px;}
+
+        .item-badge{
+            flex-shrink:0;padding:2px 8px;border-radius:20px;
+            font-size:10px;font-weight:700;white-space:nowrap;align-self:flex-start;
+        }
+
+        .badge-high{background:#fee2e2;color:#991b1b;}
+        .badge-std{background:#f3f4f6;color:#374151;}
+
+        .form-grid-2{
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:14px;
+        }
+
+        .form-group{
+            display:flex;
+            flex-direction:column;
+            gap:5px;
+        }
+
+        .form-label{
+            font-size:12px;
+            font-weight:600;
+            color:#374151;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea{
+            padding:9px 12px;
+            border:1px solid var(--border);
+            border-radius:8px;
+            font-size:13px;
+            color:var(--text);
+            font-family:inherit;
+            outline:none;
+            transition:border-color .15s,box-shadow .15s;
+            background:white;
+            width:100%;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus{
+            border-color:var(--blue);
+            box-shadow:0 0 0 3px rgba(29,78,216,.08);
+        }
+
+        .form-textarea{
+            resize:vertical;
+            min-height:72px;
+        }
+
+        .other-fields{
+            display:none;
+        }
+
+        .other-fields.visible{
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:14px;
+            margin-top:14px;
+        }
+
+        .form-actions{
+            display:flex;
+            justify-content:flex-end;
+            gap:10px;
+            padding:14px 20px;
+            border-top:1px solid var(--border);
+            background:#fafafa;
+        }
+
+        .btn{
+            display:inline-flex;
+            align-items:center;
+            gap:6px;
+            padding:9px 20px;
+            border-radius:8px;
+            font-size:13px;
+            font-weight:600;
+            font-family:inherit;
+            cursor:pointer;
+            border:none;
+            transition:all .15s;
+            text-decoration:none;
+        }
+
+        .btn-ghost{
+            background:white;
+            color:var(--text);
+            border:1px solid var(--border);
+        }
+
+        .btn-primary{
+            background:var(--blue);
+            color:white;
+        }
+
+        .side-stack{
+            display:flex;
+            flex-direction:column;
+            gap:14px;
+        }
+
+        .side-card{
+            background:white;
+            border:1px solid var(--border);
+            border-radius:var(--radius);
+            box-shadow:var(--shadow);
+            overflow:hidden;
+        }
+
+        .security-header{
+            padding:14px 16px;
+            border-bottom:1px solid var(--border);
+            font-size:13px;
+            font-weight:700;
+        }
+
+        .security-body{
+            padding:14px 16px;
+            display:flex;
+            flex-direction:column;
+            gap:12px;
+        }
+
+        .security-item{
+            display:flex;
+            gap:10px;
+            align-items:flex-start;
+        }
+
+        .sec-icon{
+            width:30px;
+            height:30px;
+            border-radius:7px;
+            flex-shrink:0;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+        }
+
+        .sec-icon.blue{
+            background:var(--blue-light);
+            color:var(--blue);
+        }
+
+        .sec-icon.slate{
+            background:#f1f5f9;
+            color:#475569;
+        }
+
+        .sec-icon svg{
+            width:14px;
+            height:14px;
+        }
+
+        .sec-title{
+            font-size:12px;
+            font-weight:700;
+            margin-bottom:2px;
+        }
+
+        .sec-desc{
+            font-size:11px;
+            color:var(--muted);
+            line-height:1.4;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-logo">JK</div>
+        <div class="brand-text">
+            <strong>JKUAT Registry</strong>
+            <span>Mail &amp; Logistics</span>
+        </div>
+    </div>
+    <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Dashboard
+        </a>
+        <a href="/dispatch" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 4v16m8-8H4"/></svg>
+            Register Item
+        </a>
+        <a href="/custody" class="nav-item active">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-4-4v8m0 0l-3-3m3 3l3-3"/></svg>
+            Custody Transfer
+        </a>
+        <a href="/status" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Update Status
+        </a>
+        <a href="/priority" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 4h18M3 9h14M3 14h10M3 19h6"/></svg>
+            Priority Update
+        </a>
+        <a href="/otp" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+            OTP Verification
+        </a>
+        <a href="/audit" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            Audit Trail
+        </a>
+        <a href="/disputes" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+            Disputes
+        </a>
+        <a href="/reports" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            Reports
+        </a>
+        <a href="/users" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+            Manage Users
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <a th:href="@{/logout}" class="nav-item logout">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            Logout
+        </a>
+    </div>
+</div>
+
+<div class="main-wrap">
+
+    <header class="topbar">
+        <div class="breadcrumb">Transaction Portal / <span>Custody Transfer</span></div>
+    </header>
+
+    <div class="page">
+
+        <div class="page-eyebrow">Transaction Portal</div>
+        <h1 class="page-title">Log Custody Transfer</h1>
+        <p class="page-sub">
+            Initialize the legal hand-off of physical items to external courier services.
+        </p>
+
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <div class="content-grid">
+
+            <!-- FORM -->
+            <form th:action="@{/custody}" method="post" id="custodyForm">
+
+                <div class="form-card">
+
+                    <!-- ITEMS SECTION -->
+                    <div class="fc-section">
+
+                        <div class="section-head">
+                            <div class="section-icon">
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+                                </svg>
+                            </div>
+
+                            <div>
+                                <div class="section-title-text">Select Items to Transfer</div>
+                            </div>
+
+                            <span class="selected-count" id="selectedCount">0 Selected</span>
+                        </div>
+
+                        <div class="items-list">
+
+                            <div class="select-all-row" onclick="document.getElementById('selectAll').click()">
+                                <input type="checkbox" id="selectAll"
+                                       onchange="toggleAll(this)"
+                                       onclick="event.stopPropagation()"/>
+                                <label for="selectAll">+ Select all items</label>
+                            </div>
+
+                            <div th:each="item : ${items}"
+                                 class="item-row"
+                                 th:id="'row-' + ${item.deliveryId}"
+                                 onclick="toggleRow(this)">
+
+                                <input type="checkbox"
+                                       name="deliveryIds"
+                                       th:value="${item.deliveryId}"
+                                       th:id="${item.deliveryId}"
+                                       onclick="event.stopPropagation()"
+                                       onchange="updateCount(); toggleRowStyle(this)"/>
+
+                                <div class="item-info">
+                                    <div class="item-id" th:text="${item.deliveryId}">
+                                        JKUAT-2026-9981
+                                    </div>
+
+                                    <div class="item-track"
+                                         th:text="'PKG-' + ${item.deliveryId}">
+                                        PKG-001
+                                    </div>
+
+                                    <div class="item-desc"
+                                         th:text="${item.description != null ? item.description : 'No description'}">
+                                        Official documents
+                                    </div>
+
+                                    <div class="item-meta"
+                                         th:text="${item.senderName + ' → ' + item.destination}">
+                                        Registry → Main Campus
+                                    </div>
+                                </div>
+
+                                <span th:class="${item.priority != null and item.priority.name() == 'CRITICAL'} ? 'item-badge badge-high' : 'item-badge badge-std'"
+                                      th:text="${item.priority != null and item.priority.name() == 'CRITICAL'} ? 'PRIORITY HIGH' : 'STANDARD'">
+                                    STANDARD
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- COURIER DETAILS -->
+                    <div class="fc-section">
+
+                        <div class="section-head">
+                            <div class="section-icon">
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path d="M5 8h14"/>
+                                </svg>
+                            </div>
+
+                            <div>
+                                <div class="section-title-text">Courier Details</div>
+                            </div>
+                        </div>
+
+                        <div class="form-grid-2" style="margin-bottom:14px;">
+
+                            <!-- Courier Company -->
+                            <div class="form-group">
+                                <label class="form-label">Courier Company</label>
+
+                                <select name="courierName"
+                                        id="courierSelect"
+                                        class="form-select"
+                                        required
+                                        onchange="handleCourierChange(this)">
+
+                                    <option value="">Select courier</option>
+                                    <option value="DHL Express Kenya">DHL Express Kenya</option>
+                                    <option value="Posta Kenya">Posta Kenya</option>
+                                    <option value="G4S">G4S</option>
+                                    <option value="FedEx">FedEx</option>
+                                    <option value="Other">Other (JKUAT Driver / Internal)</option>
+                                </select>
+                            </div>
+
+                            <!-- Phone -->
+                            <div class="form-group">
+                                <label class="form-label">Contact/Phone Number</label>
+
+                                <input type="text"
+                                       name="courierContact"
+                                       class="form-input"
+                                       placeholder="+254 700 000 000"
+                                       required/>
+                            </div>
+
+                            <!-- NEW COURIER USER SELECT -->
+                            <div class="form-group full">
+                                <label class="form-label">
+                                    Link Courier Account (Optional)
+                                </label>
+
+                                <select name="courierUserId" class="form-select">
+                                    <option value="">
+                                        -- Select courier account (optional) --
+                                    </option>
+
+                                    <th:block th:each="courier : ${couriers}">
+                                        <option th:value="${courier.userId}"
+                                                th:text="${courier.fullName}">
+                                        </option>
+                                    </th:block>
+                                </select>
+                            </div>
+
+                        </div>
+
+                        <!-- OTHER FIELDS -->
+                        <div class="other-fields" id="otherFields">
+
+                            <div class="form-group">
+                                <label class="form-label">Driver / Courier Full Name</label>
+
+                                <input type="text"
+                                       name="driverName"
+                                       class="form-input"
+                                       placeholder="e.g. James Mwangi"/>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Driver ID Number</label>
+
+                                <input type="text"
+                                       name="driverId"
+                                       class="form-input"
+                                       placeholder="e.g. 12345678"/>
+                            </div>
+
+                        </div>
+
+                        <div class="form-group" style="margin-top:14px;">
+                            <label class="form-label">Notes (Optional)</label>
+
+                            <textarea name="notes"
+                                      class="form-textarea"
+                                      placeholder="Additional instructions for the courier or registry notes..."></textarea>
+                        </div>
+
+                    </div>
+
+                    <!-- ACTIONS -->
+                    <div class="form-actions">
+
+                        <a href="/dashboard" class="btn btn-ghost">
+                            Cancel
+                        </a>
+
+                        <button type="submit" class="btn btn-primary">
+                            Confirm Transfer
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+            <!-- SIDE PANEL -->
+            <div class="side-stack">
+
+                <div class="side-card">
+                    <div class="security-header">Custody Transfer Process</div>
+
+                    <div class="security-body">
+
+                        <div class="security-item">
+                            <div class="sec-icon blue">
+                                ✓
+                            </div>
+
+                            <div>
+                                <div class="sec-title">Liability Shift</div>
+
+                                <div class="sec-desc">
+                                    Once logged, liability shifts from JKUAT Registry to the courier.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="security-item">
+                            <div class="sec-icon slate">
+                                ⦿
+                            </div>
+
+                            <div>
+                                <div class="sec-title">Status Updates</div>
+
+                                <div class="sec-desc">
+                                    Selected items are automatically marked as In Transit.
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    function updateCount() {
+        const checked =
+            document.querySelectorAll('input[name="deliveryIds"]:checked').length;
+
+        document.getElementById('selectedCount').textContent =
+            checked + ' Selected';
+    }
+
+    function toggleRow(row) {
+        const cb = row.querySelector('input[type="checkbox"]');
+
+        cb.checked = !cb.checked;
+
+        toggleRowStyle(cb);
+
+        updateCount();
+    }
+
+    function toggleRowStyle(cb) {
+        const row = cb.closest('.item-row');
+
+        if (cb.checked) {
+            row.classList.add('checked');
+        } else {
+            row.classList.remove('checked');
+        }
+    }
+
+    function toggleAll(checkbox) {
+
+        document.querySelectorAll('input[name="deliveryIds"]').forEach(cb => {
+            cb.checked = checkbox.checked;
+            toggleRowStyle(cb);
+        });
+
+        updateCount();
+    }
+
+    function handleCourierChange(select) {
+
+        const of = document.getElementById('otherFields');
+
+        of.classList.toggle('visible', select.value === 'Other');
+    }
+
+    function toggleDD(e) {
+        e.stopPropagation();
+
+        document.getElementById('userDropdown')
+            .classList.toggle('open');
+    }
+
+    document.addEventListener('click', () => {
+
+        const dd = document.getElementById('userDropdown');
+
+        if (dd) {
+            dd.classList.remove('open');
+        }
+    });
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Manage Users – JKUAT Registry</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+            --blue:#1d4ed8; --blue-dark:#1e3a8a; --blue-light:#eff6ff;
+            --sidebar-w:220px; --radius:10px; --border:#e5e7eb;
+            --text:#111827; --muted:#6b7280; --bg:#f3f6fb;
+            --shadow:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);
+            --shadow-md:0 4px 16px rgba(0,0,0,.09);
+        }
+        body.sidebar-collapsed {
+            --sidebar-w:68px;
+        }
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
+
+        /* ── SIDEBAR ── */
+        .sidebar { width:var(--sidebar-w); background:white; border-right:1px solid var(--border); position:fixed; top:0; left:0; height:100vh; display:flex; flex-direction:column; z-index:50; overflow-y:auto; overflow-x:hidden; transition:width 0.3s ease; }
+        .sidebar-brand { display:flex; align-items:center; gap:10px; padding:16px 18px; border-bottom:1px solid var(--border); }
+        .brand-logo { width:34px; height:34px; background:var(--blue); border-radius:8px; display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:13px; flex-shrink:0; }
+        .brand-text { transition:opacity 0.3s; white-space:nowrap; }
+        body.sidebar-collapsed .brand-text { opacity:0; pointer-events:none; }
+        .brand-text strong { display:block; font-size:13px; font-weight:700; }
+        .brand-text span { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.3px; }
+        .sidebar-nav { padding:10px; flex:1; white-space:nowrap; }
+        .nav-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; text-decoration:none; color:#374151; font-size:13px; font-weight:500; margin-bottom:2px; transition:all .15s; }
+        .nav-item svg { flex-shrink:0; width:16px; height:16px; opacity:.6; }
+        .nav-item:hover { background:var(--blue-light); color:var(--blue); }
+        .nav-item:hover svg { opacity:1; }
+        .nav-item.active { background:var(--blue); color:white; }
+        .nav-item.active svg { opacity:1; }
+        .sidebar-footer { padding:10px; border-top:1px solid var(--border); }
+        .nav-item.logout { color:#dc2626; }
+        .nav-item.logout:hover { background:#fee2e2; color:#b91c1c; }
+
+        /* ── MAIN WRAP ── */
+        .main-wrap { margin-left:var(--sidebar-w); display:flex; flex-direction:column; min-height:100vh; transition:margin-left 0.3s ease; }
+
+        /* ── TOPBAR ── */
+        .topbar { height:56px; background:white; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 24px; position:sticky; top:0; z-index:40; }
+        .breadcrumb { font-size:11px; color:var(--muted); }
+        .breadcrumb span { color:var(--blue); font-weight:600; }
+        .topbar-search { display:flex; align-items:center; gap:8px; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:7px 12px; width:240px; }
+        .topbar-search input { border:none; background:transparent; font-size:13px; color:var(--text); width:100%; outline:none; font-family:inherit; }
+        .topbar-right { display:flex; align-items:center; gap:10px; }
+        .icon-btn { width:34px; height:34px; border-radius:8px; border:1px solid var(--border); background:white; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--muted); transition:all .15s; }
+        .icon-btn:hover { background:var(--blue-light); color:var(--blue); }
+        .user-chip { display:flex; align-items:center; gap:9px; cursor:pointer; padding:5px 10px; border-radius:8px; border:1px solid var(--border); background:white; position:relative; }
+        .user-chip:hover { background:var(--blue-light); }
+        .u-avatar { width:28px; height:28px; border-radius:6px; background:var(--blue); color:white; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; }
+        .u-name { font-size:12px; font-weight:600; }
+        .u-role { font-size:10px; color:var(--muted); }
+        .dropdown { display:none; position:absolute; top:calc(100% + 8px); right:0; background:white; border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow-md); min-width:210px; z-index:100; overflow:hidden; }
+        .dropdown.open { display:block; }
+        .dd-header { padding:12px 14px; border-bottom:1px solid var(--border); background:#fafafa; }
+        .dd-name { font-weight:600; font-size:13px; }
+        .dd-email { font-size:11px; color:var(--muted); margin-top:1px; }
+        .dd-phone { font-size:11px; color:var(--muted); }
+        .dd-role-tag { margin-top:6px; display:inline-block; font-size:10px; background:var(--blue-light); color:var(--blue); padding:2px 8px; border-radius:20px; font-weight:600; }
+        .dd-body { padding:6px; }
+        .dd-link { display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:6px; text-decoration:none; font-size:13px; color:#dc2626; }
+        .dd-link:hover { background:#fee2e2; }
+
+        /* ── PAGE ── */
+        .page { padding:24px; flex:1; }
+        .page-eyebrow { font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.5px; text-transform:uppercase; margin-bottom:2px; }
+        .page-title { font-size:22px; font-weight:700; }
+        .page-sub { font-size:13px; color:var(--muted); margin-top:3px; margin-bottom:20px; }
+
+        /* ── ALERTS ── */
+        .alert { padding:11px 14px; border-radius:8px; font-size:13px; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+        .alert-success { background:#dcfce7; color:#166534; border:1px solid #bbf7d0; }
+        .alert-error   { background:#fee2e2; color:#991b1b; border:1px solid #fecaca; }
+
+        /* ── HERO BANNER ── */
+        .hero-banner { background:linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%); border-radius:var(--radius); padding:22px 24px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; position:relative; overflow:hidden; }
+        .hero-banner::before { content:''; position:absolute; width:220px; height:220px; border-radius:50%; background:rgba(255,255,255,.05); top:-70px; right:120px; }
+        .hero-banner::after  { content:''; position:absolute; width:130px; height:130px; border-radius:50%; background:rgba(255,255,255,.04); bottom:-50px; right:300px; }
+        .hero-text { position:relative; z-index:1; }
+        .hero-title { font-size:18px; font-weight:700; color:white; margin-bottom:4px; }
+        .hero-sub   { font-size:12px; color:rgba(255,255,255,.7); max-width:400px; line-height:1.5; }
+        .hero-stats { display:flex; gap:28px; position:relative; z-index:1; }
+        .hstat { text-align:center; }
+        .hstat-val   { font-size:26px; font-weight:700; color:white; line-height:1; }
+        .hstat-label { font-size:10px; color:rgba(255,255,255,.6); text-transform:uppercase; letter-spacing:.4px; margin-top:3px; }
+
+        /* ── CONTENT GRID ── */
+        .content-grid { display:grid; grid-template-columns:1fr 1fr 280px; gap:28px; margin-bottom:28px; }
+
+        /* ── FORM CARDS ── */
+        .form-card { background:white; border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+        .form-card-header { padding:14px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+        .fch-icon { width:32px; height:32px; border-radius:7px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .fch-icon.blue   { background:var(--blue-light); color:var(--blue); }
+        .fch-icon.purple { background:#f5f3ff; color:#7c3aed; }
+        .fch-icon svg { width:15px; height:15px; }
+        .fch-title { font-size:14px; font-weight:700; }
+        .fch-sub   { font-size:11px; color:var(--muted); margin-top:1px; }
+        .form-body { padding:24px; }
+        .form-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }
+        .form-group { display:flex; flex-direction:column; gap:4px; }
+        .form-label { font-size:12px; font-weight:600; color:#374151; }
+        .form-input, .form-select { padding:8px 11px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text); font-family:inherit; outline:none; transition:border-color .15s, box-shadow .15s; background:white; width:100%; }
+        .form-input:focus, .form-select:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(29,78,216,.08); }
+        .form-input::placeholder { color:#9ca3af; }
+        .otp-input-wrap { position:relative; }
+        .otp-input-wrap .form-input { padding-right:38px; }
+        .otp-send-btn { position:absolute; right:8px; top:50%; transform:translateY(-50%); background:var(--blue); border:none; border-radius:5px; width:24px; height:24px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:white; }
+        .otp-send-btn svg { width:11px; height:11px; }
+        .form-hint { display:flex; align-items:flex-start; gap:7px; background:#fafafa; border:1px solid var(--border); border-radius:7px; padding:9px 12px; margin-top:4px; }
+        .form-hint svg { width:14px; height:14px; color:var(--muted); flex-shrink:0; margin-top:1px; }
+        .form-hint p { font-size:11px; color:var(--muted); line-height:1.5; }
+        .form-actions { padding:13px 18px; border-top:1px solid var(--border); background:#fafafa; display:flex; justify-content:flex-end; }
+
+        /* ── BUTTONS ── */
+        .btn { display:inline-flex; align-items:center; gap:6px; padding:9px 18px; border-radius:8px; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; border:none; transition:all .15s; text-decoration:none; }
+        .btn svg { width:14px; height:14px; }
+        .btn-primary { background:var(--blue); color:white; }
+        .btn-primary:hover { background:var(--blue-dark); }
+        .btn-purple  { background:#7c3aed; color:white; }
+        .btn-purple:hover  { background:#6d28d9; }
+
+        /* ── SIDE RAIL ── */
+        .side-card { background:white; border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+        .side-card-header { padding:12px 14px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+        .side-card-title { font-size:13px; font-weight:700; }
+        .load-card { background:white; border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; }
+        .load-label { font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.4px; margin-bottom:4px; }
+        .load-val   { font-size:26px; font-weight:700; color:var(--text); line-height:1; }
+        .load-sub   { font-size:11px; color:var(--muted); margin-top:3px; margin-bottom:10px; }
+        .load-track { background:#f3f4f6; border-radius:4px; height:6px; }
+        .load-fill  { background:var(--blue); border-radius:4px; height:6px; width:84%; }
+        .recent-list { padding:8px; }
+        .recent-item { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; transition:background .15s; }
+        .recent-item:hover { background:var(--bg); }
+        .ri-avatar { width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; }
+        .ri-avatar.blue   { background:var(--blue-light); color:var(--blue); }
+        .ri-avatar.purple { background:#f5f3ff; color:#7c3aed; }
+        .ri-avatar.green  { background:#dcfce7; color:#166534; }
+        .ri-name { font-size:13px; font-weight:600; }
+        .ri-meta { font-size:11px; color:var(--muted); margin-top:1px; }
+        .monitor-card { background:#111827; border-radius:8px; padding:12px 14px; font-size:11px; color:#4ade80; font-family:monospace; line-height:1.8; }
+        .monitor-muted { color:#6b7280; }
+        .monitor-blue  { color:#60a5fa; }
+
+        /* ── USERS TABLE ── */
+        .table-card { background:white; border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+        .table-card-header { padding:14px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+        .table-card-title  { font-size:14px; font-weight:700; }
+        .search-wrap { display:flex; align-items:center; gap:8px; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:6px 11px; width:200px; }
+        .search-wrap input { border:none; background:transparent; font-size:12px; color:var(--text); width:100%; outline:none; font-family:inherit; }
+        .filter-select-sm { padding:6px 10px; border:1px solid var(--border); border-radius:8px; font-size:12px; font-family:inherit; color:var(--text); background:white; outline:none; }
+        .filter-select-sm:focus { border-color:var(--blue); }
+        table { width:100%; border-collapse:collapse; }
+        thead th { padding:9px 18px; font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; text-align:left; background:#fafafa; border-bottom:1px solid var(--border); white-space:nowrap; }
+        tbody td { padding:12px 18px; font-size:13px; color:#374151; border-bottom:1px solid var(--border); }
+        tbody tr:last-child td { border-bottom:none; }
+        tbody tr:hover td { background:#fafafa; }
+        .user-cell { display:flex; align-items:center; gap:10px; }
+        .user-avatar { width:30px; height:30px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0; background:var(--blue-light); color:var(--blue); }
+        .user-avatar.courier   { background:#dcfce7; color:#166534; }
+        .user-avatar.recipient { background:#f5f3ff; color:#7c3aed; }
+        .user-avatar.recpstaff { background:#fff7ed; color:#c2410c; }
+        .user-name  { font-weight:600; font-size:13px; }
+        .user-email { font-size:11px; color:var(--muted); margin-top:1px; }
+        .role-badge { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:600; }
+        .role-badge.reg  { background:var(--blue-light); color:var(--blue); }
+        .role-badge.recs { background:#fff7ed; color:#c2410c; }
+        .role-badge.cour { background:#dcfce7; color:#166534; }
+        .role-badge.recp { background:#f5f3ff; color:#7c3aed; }
+        .status-badge { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:20px; font-size:12px; font-weight:600; }
+        .status-badge::before { content:''; width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+        .status-badge.active   { background:#dcfce7; color:#166534; }
+        .status-badge.active::before   { background:#16a34a; }
+        .status-badge.inactive { background:#f3f4f6; color:#6b7280; }
+        .status-badge.inactive::before { background:#9ca3af; }
+        .act-btn { padding:5px 12px; border-radius:6px; font-size:12px; font-weight:600; font-family:inherit; cursor:pointer; border:1px solid; transition:all .15s; }
+        .act-btn.deactivate { background:#fee2e2; color:#991b1b; border-color:#fecaca; }
+        .act-btn.deactivate:hover { background:#fecaca; }
+        .act-btn.activate   { background:#dcfce7; color:#166534; border-color:#bbf7d0; }
+        .act-btn.activate:hover   { background:#bbf7d0; }
+        .empty-row td { text-align:center; color:var(--muted); padding:32px; }
+    </style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<div class="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-logo">JK</div>
+        <div class="brand-text">
+            <strong>JKUAT Mail and</strong>
+            <span>Package System</span>
+        </div>
+    </div>
+    <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Dashboard
+        </a>
+        <a href="/dispatch" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 4v16m8-8H4"/></svg>
+            Register Item
+        </a>
+        <a href="/custody" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-4-4v8m0 0l-3-3m3 3l3-3"/></svg>
+            Custody Transfer
+        </a>
+        <a href="/status" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Update Status
+        </a>
+        <a href="/priority" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 4h18M3 9h14M3 14h10M3 19h6"/></svg>
+            Priority Update
+        </a>
+        <a href="/otp" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+            OTP Verification
+        </a>
+        <a href="/audit" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            Audit Trail
+        </a>
+        <a href="/disputes" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+            Disputes
+        </a>
+        <a href="/reports" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            Reports
+        </a>
+        <a href="/users" class="nav-item active">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+            Manage Users
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <a th:href="@{/logout}" class="nav-item logout">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            Logout
+        </a>
+    </div>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="main-wrap">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+        <div style="display:flex; align-items:center; gap:16px;">
+            <button class="icon-btn" onclick="document.body.classList.toggle('sidebar-collapsed')" title="Toggle Sidebar">
+                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <div class="breadcrumb">Pages / <span>Manage Users</span></div>
+        </div>
+        <div class="topbar-search">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#9ca3af" stroke-width="2" style="flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" placeholder="Search operations…" autocomplete="off"/>
+        </div>
+        <div class="topbar-right">
+            <button class="icon-btn">
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+            </button>
+            <button class="icon-btn">
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+            </button>
+            <div class="user-chip" onclick="toggleDD(event)">
+                <div class="u-avatar" th:text="${#strings.toUpperCase(#strings.substring(currentUser.fullName,0,1))}">A</div>
+                <div>
+                    <div class="u-name" th:text="${currentUser.fullName}">Admin User</div>
+                    <div class="u-role" th:text="${currentUser.role.name() == 'REGISTRY_STAFF' ? 'Registry Dept' : currentUser.role.name() == 'RECIPIENT_STAFF' ? 'Recipient Staff' : currentUser.role.name() == 'COURIER' ? 'Courier' : 'Recipient'}">Registry Dept</div>
+                </div>
+                <div class="dropdown" id="userDropdown">
+                    <div class="dd-header">
+                        <div class="dd-name"     th:text="${currentUser.fullName}">Admin User</div>
+                        <div class="dd-email"    th:text="${currentUser.email}">admin@jkuat.ac.ke</div>
+                        <div class="dd-phone"    th:text="${currentUser.phoneNumber}">+254 7xx xxx xxx</div>
+                        <div class="dd-role-tag" th:text="${currentUser.role.name() == 'REGISTRY_STAFF' ? 'Registry Staff' : currentUser.role.name() == 'RECIPIENT_STAFF' ? 'Recipient Staff' : currentUser.role.name() == 'COURIER' ? 'Courier' : 'Recipient'}">Registry Staff</div>
+                    </div>
+                    <div class="dd-body">
+                        <a th:href="@{/logout}" class="dd-link">
+                            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                            Sign out
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- PAGE BODY -->
+    <div class="page">
+
+        <div class="page-eyebrow">Pages</div>
+        <h1 class="page-title">Manage Users</h1>
+        <p class="page-sub">Manage organisational hierarchy by provisioning staff accounts and registering verified package recipients.</p>
+
+        <!-- Alerts -->
+        <div th:if="${success}" class="alert alert-success">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span th:text="${success}"></span>
+        </div>
+        <div th:if="${error}" class="alert alert-error">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+            <span th:text="${error}"></span>
+        </div>
+
+        <!-- HERO BANNER -->
+        <div class="hero-banner">
+            <div class="hero-text">
+                <div class="hero-title">User Access Control</div>
+                <div class="hero-sub">Manage organisational hierarchy by provisioning new staff accounts and registering verified package recipients.</div>
+            </div>
+            <div class="hero-stats">
+                <div class="hstat">
+                    <div class="hstat-val" th:text="${#lists.size(allUsers)}">0</div>
+                    <div class="hstat-label">Total Users</div>
+                </div>
+                <div class="hstat">
+                    <div class="hstat-val"
+                         th:with="cnt=${#lists.size(allUsers.?[status.name() == 'ACTIVE'])}"
+                         th:text="${cnt}">0</div>
+                    <div class="hstat-label">Active</div>
+                </div>
+                <div class="hstat">
+                    <div class="hstat-val"
+                         th:with="cnt=${#lists.size(allUsers.?[role.name() == 'RECIPIENT'])}"
+                         th:text="${cnt}">0</div>
+                    <div class="hstat-label">Recipients</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FORMS + SIDE RAIL -->
+        <div class="content-grid" th:if="${currentUser.role.name() != 'RECIPIENT_STAFF'}">
+
+            <!-- STAFF FORM -->
+            <div class="form-card">
+                <div class="form-card-header">
+                    <div class="fch-icon blue">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                    </div>
+                    <div>
+                        <div class="fch-title">Add staff / courier account</div>
+                        <div class="fch-sub">Create internal identities for logistics operations.</div>
+                    </div>
+                </div>
+                <form th:action="@{/users/add}" method="post">
+                    <div class="form-body">
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Full name</label>
+                                <input type="text" name="fullName" class="form-input" placeholder="e.g. John Doe" required/>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Email Address</label>
+                                <input type="email" name="email" class="form-input" placeholder="john.doe@jkuat.ac.ke" required/>
+                            </div>
+                        </div>
+                        <div class="form-grid-2" style="margin-bottom:18px;">
+                            <div class="form-group">
+                                <label class="form-label">Phone</label>
+                                <input type="text" name="phoneNumber" class="form-input" placeholder="+254 712 345 678" required/>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Access Role</label>
+                                <select name="role" class="form-select" required>
+                                    <option value="">Select Role</option>
+                                    <option th:each="role : ${staffRoles}"
+                                            th:value="${role}"
+                                            th:text="${role.name() == 'REGISTRY_STAFF' ? 'Registry Staff' : role.name() == 'RECIPIENT_STAFF' ? 'Recipient Staff' : 'Courier'}">
+                                    </option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Initial Password</label>
+                            <input type="password" name="password" class="form-input" placeholder="••••••••••••" required/>
+                        </div>
+                        <p style="font-size:11px;color:var(--muted);margin-top:5px;">Temporary password will be sent via email for activation.</p>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+                            Provision Staff Account
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- RECIPIENT FORM -->
+            <div class="form-card">
+                <div class="form-card-header">
+                    <div class="fch-icon purple">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                    </div>
+                    <div>
+                        <div class="fch-title">Register recipient</div>
+                        <div class="fch-sub">Enrol new users to receive secure mail items.</div>
+                    </div>
+                </div>
+                <form th:action="@{/users/add-recipient}" method="post">
+                    <div class="form-body">
+                        <div class="form-group" style="margin-bottom:18px;">
+                            <label class="form-label">Full name</label>
+                            <input type="text" name="fullName" class="form-input" placeholder="Recipient's legal name" required/>
+                        </div>
+                        <div class="form-group" style="margin-bottom:18px;">
+                            <label class="form-label">Email Address</label>
+                            <input type="email" name="email" class="form-input" placeholder="personal@email.com" required/>
+                        </div>
+                        <div class="form-group" style="margin-bottom:18px;">
+                            <label class="form-label">Phone number for OTP</label>
+                            <div class="otp-input-wrap">
+                                <input type="text" name="phoneNumber" class="form-input" placeholder="+254 712 345 678" required/>
+                                <button type="button" class="otp-send-btn" title="Used for delivery authentication">
+                                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-hint">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+                            <p>Recipient must present valid ID during their first package collection for identity verification completion.</p>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-purple">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                            Register Recipient
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- RIGHT RAIL -->
+            <div style="display:flex;flex-direction:column;gap:14px;">
+
+                <!-- Load -->
+                <div class="load-card">
+                    <div class="load-label">System Load</div>
+                    <div class="load-val">84%</div>
+                    <div class="load-sub">Active sessions: 12 Registry Staff</div>
+                    <div class="load-track"><div class="load-fill"></div></div>
+                </div>
+
+
+                <!-- Recent registrations -->
+                <div class="side-card">
+                    <div class="side-card-header">
+                        <span class="side-card-title">Recent Registrations</span>
+                        <a href="/users" style="font-size:11px;color:var(--blue);font-weight:600;text-decoration:none;">View All</a>
+                    </div>
+                    <div class="recent-list">
+                        <div th:each="u,stat : ${users}" th:if="${stat.index < 4}" class="recent-item">
+                            <div class="ri-avatar"
+                                 th:classappend="${u.role.name() == 'RECIPIENT' ? 'purple' : u.role.name() == 'COURIER' ? 'green' : 'blue'}"
+                                 th:text="${#strings.toUpperCase(#strings.substring(u.fullName,0,2))}">SN</div>
+                            <div>
+                                <div class="ri-name"  th:text="${u.fullName}">Sarah Njeri</div>
+                                <div class="ri-meta"  th:text="${u.role.name() == 'RECIPIENT' ? 'Recipient' : u.role.name() == 'COURIER' ? 'Courier' : 'Staff'}">Recipient</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /right rail -->
+        </div><!-- /content-grid -->
+
+        <!-- ALL USERS TABLE -->
+        <div class="table-card">
+            <div class="table-card-header">
+                <span class="table-card-title">
+                    All users
+                    <span style="color:var(--muted);font-weight:400;" th:text="'(' + ${#lists.size(users)} + ')'"></span>
+                    <a th:href="@{/users(showAll=${!showAll})}" style="margin-left:12px;font-size:12px;color:var(--blue);text-decoration:none;" th:text="${showAll ? 'Hide Archived' : 'Show All Users'}">Show All Users</a>
+                </span>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <div class="search-wrap">
+                        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#9ca3af" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                        <input type="text" id="userSearch" placeholder="Search users…" oninput="filterUsers()"/>
+                    </div>
+                    <select class="filter-select-sm" id="roleFilter" onchange="filterUsers()">
+                        <option value="">All Roles</option>
+                        <option value="REGISTRY_STAFF">Registry Staff</option>
+                        <option value="RECIPIENT_STAFF">Recipient Staff</option>
+                        <option value="COURIER">Courier</option>
+                        <option value="RECIPIENT">Recipient</option>
+                    </select>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Phone</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="usersBody">
+                    <tr th:each="user : ${users}"
+                        th:attr="data-role=${user.role.name()},data-search=${user.fullName + ' ' + user.email}">
+                        <td>
+                            <div class="user-cell">
+                                <div class="user-avatar"
+                                     th:classappend="${user.role.name() == 'COURIER' ? 'courier' : user.role.name() == 'RECIPIENT' ? 'recipient' : user.role.name() == 'RECIPIENT_STAFF' ? 'recpstaff' : ''}"
+                                     th:text="${#strings.toUpperCase(#strings.substring(user.fullName,0,1))}">A</div>
+                                <div>
+                                    <div class="user-name"  th:text="${user.fullName}">Name</div>
+                                    <div class="user-email" th:text="${user.email}">email@jkuat.ac.ke</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td th:text="${user.phoneNumber}">+254 xxx</td>
+                        <td>
+                            <span class="role-badge"
+                                  th:classappend="${user.role.name() == 'REGISTRY_STAFF' ? 'reg' : user.role.name() == 'RECIPIENT_STAFF' ? 'recs' : user.role.name() == 'COURIER' ? 'cour' : 'recp'}"
+                                  th:text="${user.role.name() == 'REGISTRY_STAFF' ? 'Registry Staff' : user.role.name() == 'RECIPIENT_STAFF' ? 'Recipient Staff' : user.role.name() == 'COURIER' ? 'Courier' : 'Recipient'}">Role</span>
+                        </td>
+                        <td>
+                            <span class="status-badge"
+                                  th:classappend="${user.status.name() == 'ACTIVE' ? 'active' : 'inactive'}"
+                                  th:text="${user.status}">ACTIVE</span>
+                        </td>
+                        <td>
+                            <th:block th:if="${currentUser.role.name() == 'REGISTRY_STAFF'}">
+                                <form th:if="${user.status.name() == 'ACTIVE'}"
+                                      th:action="@{/users/deactivate/{id}(id=${user.userId})}"
+                                      method="post" style="display:inline;">
+                                    <button type="submit" class="act-btn deactivate">Deactivate</button>
+                                </form>
+                                <form th:if="${user.status.name() == 'INACTIVE'}"
+                                      th:action="@{/users/activate/{id}(id=${user.userId})}"
+                                      method="post" style="display:inline;">
+                                    <button type="submit" class="act-btn activate">Activate</button>
+                                </form>
+                            </th:block>
+                            <th:block th:if="${currentUser.role.name() == 'RECIPIENT_STAFF' and user.role.name() == 'RECIPIENT' and user.status.name() == 'ACTIVE'}">
+                                <form th:action="@{/users/delete-recipient/{id}(id=${user.userId})}"
+                                      method="post" style="display:inline;">
+                                    <button type="submit" class="act-btn deactivate" style="background:#fee2e2;color:#dc2626;border-color:#fecaca;" title="Hide from UI">Delete</button>
+                                </form>
+                            </th:block>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(users)}" class="empty-row">
+                        <td colspan="5">No users yet.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div><!-- /page -->
+</div><!-- /main-wrap -->
+
+<script>
+    function toggleDD(e) {
+        e.stopPropagation();
+        document.getElementById('userDropdown').classList.toggle('open');
+    }
+    document.addEventListener('click', function() {
+        document.getElementById('userDropdown')?.classList.remove('open');
+    });
+
+    function filterUsers() {
+        const search = document.getElementById('userSearch').value.toLowerCase();
+        const role   = document.getElementById('roleFilter').value;
+        document.querySelectorAll('#usersBody tr[data-role]').forEach(function(row) {
+            var rowSearch = (row.getAttribute('data-search') || '').toLowerCase();
+            var rowRole   = row.getAttribute('data-role') || '';
+            var ok = (!search || rowSearch.includes(search)) && (!role || rowRole === role);
+            row.style.display = ok ? '' : 'none';
+        });
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Credentials — never commit these
+.env
+application.properties
+
+# Keep the safe template
+!application.properties.template
+!.env.example
+
+# Maven
+target/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+.vscode/launch.json

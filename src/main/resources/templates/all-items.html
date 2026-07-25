@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>All Delivery Items - JKUAT Mail Delivery</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; }
+        .navbar { background: #1a56db; padding: 0.8rem 1.5rem;
+                  display: flex; justify-content: space-between;
+                  align-items: center; position: relative; }
+        .navbar h1 { color: white; font-size: 1rem; }
+        .navbar a { color: #bfdbfe; font-size: 0.85rem;
+                    text-decoration: none; }
+        .profile-trigger { display: flex; align-items: center;
+                           gap: 0.6rem; cursor: pointer; position: relative; }
+        .nav-avatar { width: 32px; height: 32px; border-radius: 50%;
+                      background: white; color: #1a56db; display: flex;
+                      align-items: center; justify-content: center;
+                      font-size: 0.85rem; font-weight: bold; flex-shrink: 0; }
+        .nav-name { color: white; font-size: 0.85rem; font-weight: 500; }
+        .nav-role { color: #bfdbfe; font-size: 0.75rem; }
+        .nav-info { display: flex; flex-direction: column; align-items: flex-end; }
+        .profile-dropdown { display: none; position: absolute;
+                            top: calc(100% + 0.5rem); right: 0;
+                            background: white; border-radius: 8px;
+                            border: 1px solid #e5e7eb;
+                            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+                            min-width: 240px; z-index: 100; overflow: hidden; }
+        .dropdown-header { padding: 1rem; border-bottom: 1px solid #e5e7eb;
+                           background: #f9fafb; }
+        .dropdown-avatar { width: 44px; height: 44px; border-radius: 50%;
+                           background: #1a56db; color: white; display: flex;
+                           align-items: center; justify-content: center;
+                           font-size: 1.1rem; font-weight: bold; margin-bottom: 0.5rem; }
+        .dropdown-name { font-size: 0.9rem; font-weight: 600; color: #111827; }
+        .dropdown-email { font-size: 0.78rem; color: #6b7280; margin-bottom: 0.25rem; }
+        .dropdown-phone { font-size: 0.78rem; color: #6b7280; margin-bottom: 0.4rem; }
+        .dropdown-role { font-size: 0.7rem; background: #eff6ff; color: #1a56db;
+                         padding: 2px 8px; border-radius: 20px; display: inline-block; }
+        .dropdown-footer { padding: 0.6rem 1rem; }
+        .dropdown-footer a { color: #dc2626; font-size: 0.85rem;
+                             text-decoration: none; display: block; padding: 0.4rem 0; }
+        .dropdown-footer a:hover { color: #991b1b; }
+        .nav-avatar { width: 32px; height: 32px; border-radius: 50%;
+                      background: white; color: #1a56db; display: flex;
+                      align-items: center; justify-content: center;
+                      font-size: 0.85rem; font-weight: bold; flex-shrink: 0; }
+        .nav-name { color: white; font-size: 0.85rem; font-weight: 500; }
+        .nav-role { color: #bfdbfe; font-size: 0.75rem; }
+        .nav-info { display: flex; flex-direction: column; align-items: flex-end; }
+        .profile-dropdown { display: none; position: absolute;
+                            top: calc(100% + 0.5rem); right: 0;
+                            background: white; border-radius: 8px;
+                            border: 1px solid #e5e7eb;
+                            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+                            min-width: 240px; z-index: 100; overflow: hidden; }
+        .dropdown-header { padding: 1rem; border-bottom: 1px solid #e5e7eb;
+                           background: #f9fafb; }
+        .dropdown-avatar { width: 44px; height: 44px; border-radius: 50%;
+                           background: #1a56db; color: white; display: flex;
+                           align-items: center; justify-content: center;
+                           font-size: 1.1rem; font-weight: bold; margin-bottom: 0.5rem; }
+        .dropdown-name { font-size: 0.9rem; font-weight: 600; color: #111827; }
+        .dropdown-email { font-size: 0.78rem; color: #6b7280; margin-bottom: 0.25rem; }
+        .dropdown-phone { font-size: 0.78rem; color: #6b7280; margin-bottom: 0.4rem; }
+        .dropdown-role { font-size: 0.7rem; background: #eff6ff; color: #1a56db;
+                         padding: 2px 8px; border-radius: 20px; display: inline-block; }
+        .dropdown-footer { padding: 0.6rem 1rem; }
+        .dropdown-footer a { color: #dc2626; font-size: 0.85rem;
+                             text-decoration: none; display: block; padding: 0.4rem 0; }
+        .dropdown-footer a:hover { color: #991b1b; }
+        .container { display: flex; min-height: calc(100vh - 48px); }
+        .sidebar { width: 200px; background: white; padding: 1rem 0;
+                   border-right: 1px solid #e5e7eb; }
+        .sidebar a { display: block; padding: 0.6rem 1rem;
+                     font-size: 0.875rem; color: #374151;
+                     text-decoration: none; }
+        .sidebar a:hover { background: #eff6ff; color: #1a56db; }
+        .sidebar a.active { background: #eff6ff; color: #1a56db;
+                            font-weight: bold; }
+        .main { flex: 1; padding: 1.5rem; }
+        .top-row { display: flex; justify-content: space-between;
+                   align-items: center; margin-bottom: 1.25rem; }
+        .top-row h2 { font-size: 1.1rem; color: #111827; }
+        .search-box { padding: 0.5rem 0.8rem;
+                      border: 1px solid #d1d5db;
+                      border-radius: 6px; font-size: 0.875rem;
+                      width: 250px; }
+        .back-link { font-size: 0.85rem; color: #1a56db;
+                     text-decoration: none; margin-bottom: 1rem;
+                     display: inline-block; }
+        .table-card { background: white; border-radius: 8px;
+                      border: 1px solid #e5e7eb; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f9fafb; padding: 0.6rem 1rem;
+             font-size: 0.8rem; color: #6b7280; text-align: left; }
+        td { padding: 0.6rem 1rem; font-size: 0.85rem;
+             color: #374151; border-top: 1px solid #f3f4f6; }
+        tr:hover td { background: #f9fafb; }
+        .badge { padding: 2px 8px; border-radius: 20px;
+                 font-size: 0.75rem; }
+        .badge.NORMAL { background: #f3f4f6; color: #374151; }
+        .badge.URGENT { background: #fef3c7; color: #92400e; }
+        .badge.CRITICAL { background: #fee2e2; color: #991b1b; }
+        .badge.REGISTERED { background: #eff6ff; color: #1e40af; }
+        .badge.IN_TRANSIT { background: #fef3c7; color: #92400e; }
+        .badge.DELIVERED { background: #d1fae5; color: #065f46; }
+        .badge.VERIFIED { background: #d1fae5; color: #065f46; }
+        .badge.DISPUTED { background: #fee2e2; color: #991b1b; }
+        .badge.UNCOLLECTED { background: #fef3c7; color: #78350f; }
+        .badge.DELIVERY_ATTEMPTED { background: #f3f4f6;
+                                    color: #374151; }
+        .count { font-size: 0.8rem; color: #6b7280;
+                 margin-bottom: 0.75rem; }
+    </style>
+</head>
+<body>
+<div class="navbar">
+    <h1>JKUAT Mail and Package Delivery System</h1>
+    <div class="profile-trigger" onclick="toggleDropdown(event)">
+        <div class="nav-info">
+            <span class="nav-name" th:text="${currentUser.fullName}">User</span>
+            <span class="nav-role"
+                  th:text="${currentUser.role == T(com.jkuat.maildelivery.model.User.Role).REGISTRY_STAFF ? 'Registry Staff' :
+                             currentUser.role == T(com.jkuat.maildelivery.model.User.Role).RECIPIENT_STAFF ? 'Recipient Staff' :
+                             currentUser.role == T(com.jkuat.maildelivery.model.User.Role).COURIER ? 'Courier' : 'Recipient'}">
+            </span>
+        </div>
+        <div class="nav-avatar"
+             th:text="${#strings.toUpperCase(#strings.substring(currentUser.fullName, 0, 1))}">
+        </div>
+        <div class="profile-dropdown" id="profileDropdown">
+            <div class="dropdown-header">
+                <div class="dropdown-avatar"
+                     th:text="${#strings.toUpperCase(#strings.substring(currentUser.fullName, 0, 1))}">
+                </div>
+                <div class="dropdown-name" th:text="${currentUser.fullName}"></div>
+                <div class="dropdown-email" th:text="${currentUser.email}"></div>
+                <div class="dropdown-phone" th:text="${currentUser.phoneNumber}"></div>
+                <span class="dropdown-role"
+                      th:text="${currentUser.role == T(com.jkuat.maildelivery.model.User.Role).REGISTRY_STAFF ? 'Registry Staff' :
+                                 currentUser.role == T(com.jkuat.maildelivery.model.User.Role).RECIPIENT_STAFF ? 'Recipient Staff' :
+                                 currentUser.role == T(com.jkuat.maildelivery.model.User.Role).COURIER ? 'Courier' : 'Recipient'}">
+                </span>
+            </div>
+            <div class="dropdown-footer">
+                <a th:href="@{/logout}">Logout</a>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="container">
+    <div class="sidebar">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/dispatch">Register item</a>
+        <a href="/custody">Custody transfer</a>
+        <a href="/status">Update status</a>
+        <a href="/priority">Priority update</a>
+        <a href="/otp">OTP verification</a>
+        <a href="/audit">Audit trail</a>
+        <a href="/disputes">Disputes</a>
+        <a href="/reports" class="active">Reports</a>
+        <a href="/users">Manage users</a>
+    </div>
+    <div class="main">
+        <a href="/reports" class="back-link">← Back to reports</a>
+        <div class="top-row">
+            <h2>All delivery items</h2>
+            <input type="text" class="search-box"
+                   placeholder="Search by ID, sender, destination..."
+                   oninput="searchTable(this.value)"/>
+        </div>
+        <p class="count"
+           th:text="${#lists.size(allItems)} + ' total items'"></p>
+        <div class="table-card">
+            <table id="itemsTable">
+                <thead>
+                    <tr>
+                        <th>Delivery ID</th>
+                        <th>Sender</th>
+                        <th>Recipient</th>
+                        <th>Destination</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr th:each="item : ${allItems}">
+                        <td>
+                            <a th:href="@{/audit/{id}(id=${item.deliveryId})}"
+                               style="color:#1a56db;
+                                      text-decoration:none;"
+                               th:text="${item.deliveryId}"></a>
+                        </td>
+                        <td th:text="${item.senderName}"></td>
+                        <td th:text="${item.recipient.fullName}"></td>
+                        <td th:text="${item.destination}"></td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${item.priority.name()}"
+                                  th:text="${item.priority}"></span>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${item.currentStatus.name()}"
+                                  th:text="${item.currentStatus}"></span>
+                        </td>
+                        <td th:text="${#temporals.format(
+                                      item.createdAt,
+                                      'dd MMM yyyy')}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script>
+    function searchTable(query) {
+        const rows = document.querySelectorAll(
+            '#tableBody tr');
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = (!query ||
+                text.includes(query.toLowerCase()))
+                ? '' : 'none';
+        });
+    }
+</script>
+<script>
+    function toggleDropdown(e) {
+        e.stopPropagation();
+        const d = document.getElementById('profileDropdown');
+        d.style.display = d.style.display === 'block' ? 'none' : 'block';
+    }
+    document.addEventListener('click', function() {
+        const d = document.getElementById('profileDropdown');
+        if (d) d.style.display = 'none';
+    });
+</script>
+</body>
+</html>

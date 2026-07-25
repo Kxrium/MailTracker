@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Reports – JKUAT Registry</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+            --blue:#1d4ed8;--blue-dark:#1e3a8a;--blue-light:#eff6ff;
+            --sidebar-w:220px;--radius:10px;--border:#e5e7eb;
+            --text:#111827;--muted:#6b7280;--bg:#f3f6fb;
+            --shadow:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);
+            --shadow-md:0 4px 16px rgba(0,0,0,.09);
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;}
+
+        /* ── SIDEBAR ── */
+        .sidebar{width:var(--sidebar-w);background:white;border-right:1px solid var(--border);position:fixed;top:0;left:0;height:100vh;display:flex;flex-direction:column;z-index:50;overflow-y:auto;}
+        .sidebar-brand{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--border);}
+        .brand-logo{width:34px;height:34px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:13px;flex-shrink:0;}
+        .brand-text strong{display:block;font-size:13px;font-weight:700;}
+        .brand-text span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;}
+        .sidebar-nav{padding:10px;flex:1;}
+        .nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;text-decoration:none;color:#374151;font-size:13px;font-weight:500;margin-bottom:2px;transition:all .15s;}
+        .nav-item svg{flex-shrink:0;width:16px;height:16px;opacity:.6;}
+        .nav-item:hover{background:var(--blue-light);color:var(--blue);}
+        .nav-item:hover svg{opacity:1;}
+        .nav-item.active{background:var(--blue);color:white;}
+        .nav-item.active svg{opacity:1;}
+        .sidebar-footer{padding:10px;border-top:1px solid var(--border);}
+        .nav-item.logout{color:#dc2626;}
+        .nav-item.logout:hover{background:#fee2e2;color:#b91c1c;}
+
+        /* ── MAIN ── */
+        .main-wrap{margin-left:var(--sidebar-w);display:flex;flex-direction:column;min-height:100vh;}
+
+        /* ── TOPBAR ── */
+        .topbar{height:56px;background:white;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:40;}
+        .breadcrumb{font-size:11px;color:var(--muted);}
+        .breadcrumb span{color:var(--blue);font-weight:600;}
+        .topbar-search{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 12px;width:220px;}
+        .topbar-search input{border:none;background:transparent;font-size:13px;color:var(--text);width:100%;outline:none;font-family:inherit;}
+        .topbar-right{display:flex;align-items:center;gap:10px;}
+        .icon-btn{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:white;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);transition:all .15s;}
+        .icon-btn:hover{background:var(--blue-light);color:var(--blue);}
+        .user-chip{display:flex;align-items:center;gap:9px;cursor:pointer;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:white;position:relative;}
+        .user-chip:hover{background:var(--blue-light);}
+        .u-avatar{width:28px;height:28px;border-radius:6px;background:var(--blue);color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+        .u-name{font-size:12px;font-weight:600;}
+        .u-role{font-size:10px;color:var(--muted);}
+        .dropdown{display:none;position:absolute;top:calc(100% + 8px);right:0;background:white;border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-md);min-width:210px;z-index:100;overflow:hidden;}
+        .dropdown.open{display:block;}
+        .dd-header{padding:12px 14px;border-bottom:1px solid var(--border);background:#fafafa;}
+        .dd-name{font-weight:600;font-size:13px;}
+        .dd-email{font-size:11px;color:var(--muted);margin-top:1px;}
+        .dd-role-tag{margin-top:6px;display:inline-block;font-size:10px;background:var(--blue-light);color:var(--blue);padding:2px 8px;border-radius:20px;font-weight:600;}
+        .dd-body{padding:6px;}
+        .dd-link{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;text-decoration:none;font-size:13px;color:#dc2626;}
+        .dd-link:hover{background:#fee2e2;}
+
+        /* ── PAGE ── */
+        .page{padding:24px;flex:1;}
+        .page-eyebrow{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-bottom:2px;}
+        .page-title{font-size:22px;font-weight:700;}
+        .page-sub{font-size:13px;color:var(--muted);margin-top:3px;margin-bottom:20px;}
+
+        /* ── STAT CARDS ── */
+        .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;}
+        .stat-card{background:white;border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);}
+        .stat-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;}
+        .stat-icon.blue{background:var(--blue-light);color:var(--blue);}
+        .stat-icon.green{background:#dcfce7;color:#059669;}
+        .stat-icon.red{background:#fee2e2;color:#dc2626;}
+        .stat-icon.amber{background:#fffbeb;color:#d97706;}
+        .stat-icon svg{width:16px;height:16px;}
+        .stat-label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;}
+        .stat-value{font-size:28px;font-weight:700;line-height:1;}
+        .stat-value.blue{color:var(--blue);}
+        .stat-value.green{color:#059669;}
+        .stat-value.red{color:#dc2626;}
+        .stat-value.amber{color:#d97706;}
+
+        /* ── CARD ── */
+        .card{background:white;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px;}
+        .card-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+        .card-title{font-size:13px;font-weight:700;}
+        .card-body{padding:18px 20px;}
+
+        /* ── BREAKDOWN GRID ── */
+        .breakdown-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+
+        /* ── PROGRESS BARS ── */
+        .progress-list{display:flex;flex-direction:column;gap:12px;}
+        .progress-row{display:flex;align-items:center;gap:10px;}
+        .progress-label{font-size:12px;color:#374151;font-weight:500;width:130px;flex-shrink:0;}
+        .progress-track{flex:1;height:7px;background:#f3f4f6;border-radius:4px;overflow:hidden;}
+        .progress-fill{height:7px;border-radius:4px;transition:width .4s ease;}
+        .progress-fill.blue{background:var(--blue);}
+        .progress-fill.green{background:#059669;}
+        .progress-fill.red{background:#dc2626;}
+        .progress-fill.amber{background:#d97706;}
+        .progress-fill.purple{background:#7c3aed;}
+        .progress-count{font-size:12px;font-weight:700;color:var(--text);width:28px;text-align:right;flex-shrink:0;}
+
+        /* ── MONTHLY REPORT ── */
+        .filter-row{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;}
+        .filter-group{display:flex;flex-direction:column;gap:5px;}
+        .filter-label-sm{font-size:12px;font-weight:600;color:#374151;}
+        .filter-select{padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);font-family:inherit;outline:none;transition:border-color .15s;background:white;}
+        .filter-select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,78,216,.08);}
+        .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;border:none;transition:all .15s;text-decoration:none;}
+        .btn-primary{background:var(--blue);color:white;}
+        .btn-primary:hover{background:var(--blue-dark);}
+        .btn-ghost{background:white;color:var(--text);border:1px solid var(--border);}
+        .btn-ghost:hover{background:var(--bg);}
+        .result-count{font-size:12px;color:var(--muted);margin:12px 0 8px;}
+        .result-count strong{color:var(--text);}
+
+        /* ── TABLE ── */
+        .table-wrap{border:1px solid var(--border);border-radius:9px;overflow:hidden;}
+        table{width:100%;border-collapse:collapse;}
+        th{background:#f9fafb;padding:9px 16px;font-size:11px;color:var(--muted);font-weight:700;text-align:left;text-transform:uppercase;letter-spacing:.3px;}
+        td{padding:11px 16px;font-size:13px;color:var(--text);border-top:1px solid #f3f4f6;}
+        tr:hover td{background:#fafbff;}
+        .id-link{color:var(--blue);font-weight:600;text-decoration:none;font-size:12px;font-family:monospace;}
+        .id-link:hover{text-decoration:underline;}
+        .no-data{text-align:center;padding:30px;color:var(--muted);font-size:13px;}
+
+        /* ── BADGES ── */
+        .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap;}
+        .badge-NORMAL,.badge-normal{background:#f3f4f6;color:#374151;}
+        .badge-URGENT,.badge-urgent{background:#fef9c3;color:#854d0e;}
+        .badge-CRITICAL,.badge-critical{background:#fee2e2;color:#991b1b;}
+        .badge-REGISTERED{background:#eff6ff;color:#1d4ed8;}
+        .badge-IN_TRANSIT{background:#fef9c3;color:#854d0e;}
+        .badge-DELIVERY_ATTEMPTED{background:#f3f4f6;color:#374151;}
+        .badge-DELIVERED{background:#dcfce7;color:#166534;}
+        .badge-VERIFIED{background:#d1fae5;color:#065f46;}
+        .badge-DISPUTED{background:#fee2e2;color:#991b1b;}
+        .badge-UNCOLLECTED{background:#fef3c7;color:#78350f;}           /* FIXED */
+        .badge-RETURNED_TO_SENDER{background:#ffedd5;color:#9a3412;}    /* NEW */
+        .badge-OPEN{background:#fee2e2;color:#991b1b;}
+        .badge-UNDER_REVIEW{background:#fef9c3;color:#854d0e;}
+        .badge-RESOLVED{background:#dcfce7;color:#166534;}
+
+        /* ── SECTION DIVIDER ── */
+        .section-divider{display:flex;align-items:center;gap:12px;margin:24px 0;}
+        .section-divider::before,.section-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+        .section-divider span{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;}
+
+        /* ── PACKAGE LOOKUP ── */
+        .pkg-search-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px;}
+        .pkg-search-row .filter-group{flex:1;min-width:260px;}
+        .pkg-input{padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);font-family:inherit;outline:none;transition:border-color .15s;background:white;width:100%;}
+        .pkg-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,78,216,.08);}
+        .pkg-input::placeholder{color:#9ca3af;}
+
+        .alert-success{padding:11px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;display:flex;align-items:center;gap:8px;background:#dcfce7;color:#166534;border:1px solid #bbf7d0;}
+        .alert-error{padding:11px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;display:flex;align-items:center;gap:8px;background:#fee2e2;color:#991b1b;border:1px solid #fecaca;}
+
+        /* ── KV GRID ── */
+        .kv-grid{display:grid;grid-template-columns:160px 1fr;row-gap:6px;}
+        .kv-grid dt{font-size:11px;color:var(--muted);font-weight:600;padding:5px 0;text-transform:uppercase;letter-spacing:.3px;}
+        .kv-grid dd{font-size:13px;color:var(--text);font-weight:500;padding:5px 0;}
+
+        /* ── STATUS BOX ── */
+        .status-box{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:9px;border:1px solid;margin-bottom:14px;}
+        .status-box.delivered{background:#f0fdf4;border-color:#86efac;}
+        .status-box.not-delivered{background:#fffbeb;border-color:#fcd34d;}
+        .status-box.disputed-box{background:#fef2f2;border-color:#fca5a5;}
+        .sb-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+        .sb-icon.green{background:#dcfce7;color:#059669;}
+        .sb-icon.amber{background:#fef9c3;color:#d97706;}
+        .sb-icon.red{background:#fee2e2;color:#dc2626;}
+        .sb-icon svg{width:18px;height:18px;}
+        .sb-title{font-size:13px;font-weight:700;margin-bottom:2px;}
+        .sb-sub{font-size:12px;color:var(--muted);}
+
+        /* ── DISPUTE DETAIL ── */
+        .dispute-box{background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:14px 16px;}
+        .dispute-box-row{display:flex;align-items:flex-start;gap:6px;padding:4px 0;font-size:12px;}
+        .dispute-box-label{color:var(--muted);font-weight:600;min-width:110px;flex-shrink:0;}
+        .dispute-box-val{color:#374151;}
+        .no-dispute-box{background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:8px;font-size:13px;color:#166534;font-weight:500;}
+        .no-dispute-box svg{flex-shrink:0;}
+
+        /* ── ACTION BOXES ── */
+        .action-box{border-radius:8px;padding:14px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:10px;}
+        .action-box.orange{background:#fff7ed;border:1px solid #fed7aa;}
+        .action-box.blue{background:#f0f9ff;border:1px solid #bae6fd;}
+        .action-box-title{font-size:13px;font-weight:700;margin-bottom:3px;}
+        .action-box-title.orange{color:#9a3412;}
+        .action-box-title.blue{color:#0369a1;}
+        .action-box-sub{font-size:12px;color:var(--muted);}
+        .btn-orange{background:#ea580c;color:white;}
+        .btn-orange:hover{background:#c2410c;}
+
+        /* ── PRINT ── */
+        @media print {
+            .sidebar,.topbar,.no-print{display:none!important;}
+            .main-wrap{margin-left:0!important;}
+            .page{padding:0!important;}
+        }
+    </style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═══ -->
+<div class="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-logo">JK</div>
+        <div class="brand-text">
+            <strong>JKUAT Registry</strong>
+            <span>Mail &amp; Logistics</span>
+        </div>
+    </div>
+    <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Dashboard
+        </a>
+        <a href="/dispatch" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 4v16m8-8H4"/></svg>
+            Register Item
+        </a>
+        <a href="/custody" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-4-4v8m0 0l-3-3m3 3l3-3"/></svg>
+            Custody Transfer
+        </a>
+        <a href="/status" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Update Status
+        </a>
+        <a href="/priority" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 4h18M3 9h14M3 14h10M3 19h6"/></svg>
+            Priority Update
+        </a>
+        <a href="/otp" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+            OTP Verification
+        </a>
+        <a href="/audit" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            Audit Trail
+        </a>
+        <a href="/disputes" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+            Disputes
+        </a>
+        <a href="/reports" class="nav-item active">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            Reports
+        </a>
+        <a href="/users" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+            Manage Users
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <a th:href="@{/logout}" class="nav-item logout">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            Logout
+        </a>
+    </div>
+</div>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main-wrap">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+        <div class="breadcrumb">Operations / <span>Reports</span></div>
+        <div class="topbar-search">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#9ca3af" stroke-width="2" style="flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" placeholder="Search records..."/>
+        </div>
+        <div class="topbar-right">
+            <button class="icon-btn no-print">
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+            </button>
+            <button class="icon-btn no-print">
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+            </button>
+            <div class="user-chip no-print" onclick="toggleDD(event)">
+                <div class="u-avatar" th:text="${#strings.toUpperCase(#strings.substring(currentUser.fullName,0,1))}">A</div>
+                <div>
+                    <div class="u-name" th:text="${currentUser.fullName}">Admin User</div>
+                    <div class="u-role" th:text="${currentUser.role == T(com.jkuat.maildelivery.model.User.Role).REGISTRY_STAFF ? 'Registry Staff' : currentUser.role == T(com.jkuat.maildelivery.model.User.Role).RECIPIENT_STAFF ? 'Recipient Staff' : currentUser.role == T(com.jkuat.maildelivery.model.User.Role).COURIER ? 'Courier' : 'Recipient'}">Registry Staff</div>
+                </div>
+                <div class="dropdown" id="userDropdown">
+                    <div class="dd-header">
+                        <div class="dd-name" th:text="${currentUser.fullName}">Admin User</div>
+                        <div class="dd-email" th:text="${currentUser.email}">admin@jkuat.ac.ke</div>
+                        <div class="dd-role-tag" th:text="${currentUser.role == T(com.jkuat.maildelivery.model.User.Role).REGISTRY_STAFF ? 'Registry Staff' : currentUser.role == T(com.jkuat.maildelivery.model.User.Role).RECIPIENT_STAFF ? 'Recipient Staff' : currentUser.role == T(com.jkuat.maildelivery.model.User.Role).COURIER ? 'Courier' : 'Recipient'}">Registry Staff</div>
+                    </div>
+                    <div class="dd-body">
+                        <a th:href="@{/logout}" class="dd-link">
+                            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                            Sign out
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- PAGE -->
+    <div class="page">
+        <div class="page-eyebrow">Operations</div>
+        <h1 class="page-title">Delivery Reports</h1>
+        <p class="page-sub">Overall statistics, monthly breakdowns, and per-package lookup.</p>
+
+        <!-- Flash messages -->
+        <div class="alert-success" th:if="${success}">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span th:text="${success}"></span>
+        </div>
+        <div class="alert-error" th:if="${error}">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+            <span th:text="${error}"></span>
+        </div>
+
+        <!-- ── STAT CARDS ── -->
+        <div class="stat-grid">
+            <div class="stat-card">
+                <div class="stat-icon blue">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+                </div>
+                <div class="stat-label">Total Dispatched</div>
+                <div class="stat-value blue" th:text="${totalItems}">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <div class="stat-label">Verified Deliveries</div>
+                <div class="stat-value green" th:text="${verifiedCount}">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon red">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                </div>
+                <div class="stat-label">Open Disputes</div>
+                <div class="stat-value red" th:text="${openDisputesCount}">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon amber">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+                </div>
+                <div class="stat-label">Registered Users</div>
+                <div class="stat-value amber" th:text="${totalUsers}">0</div>
+            </div>
+        </div>
+
+        <!-- ── BREAKDOWN CARDS ── -->
+        <div class="breakdown-grid">
+            <div class="card">
+                <div class="card-header"><span class="card-title">Delivery Status Breakdown</span></div>
+                <div class="card-body">
+                    <div class="progress-list">
+                        <div class="progress-row">
+                            <span class="progress-label">In Transit</span>
+                            <div class="progress-track"><div class="progress-fill amber" th:style="'width:' + (${totalItems} > 0 ? (${inTransitCount} * 100 / ${totalItems}) : 0) + '%'"></div></div>
+                            <span class="progress-count" th:text="${inTransitCount}">0</span>
+                        </div>
+                        <div class="progress-row">
+                            <span class="progress-label">Delivered</span>
+                            <div class="progress-track"><div class="progress-fill blue" th:style="'width:' + (${totalItems} > 0 ? (${deliveredCount} * 100 / ${totalItems}) : 0) + '%'"></div></div>
+                            <span class="progress-count" th:text="${deliveredCount}">0</span>
+                        </div>
+                        <div class="progress-row">
+                            <span class="progress-label">Verified</span>
+                            <div class="progress-track"><div class="progress-fill green" th:style="'width:' + (${totalItems} > 0 ? (${verifiedCount} * 100 / ${totalItems}) : 0) + '%'"></div></div>
+                            <span class="progress-count" th:text="${verifiedCount}">0</span>
+                        </div>
+                        <div class="progress-row">
+                            <span class="progress-label">Disputed</span>
+                            <div class="progress-track"><div class="progress-fill red" th:style="'width:' + (${totalItems} > 0 ? (${disputedCount} * 100 / ${totalItems}) : 0) + '%'"></div></div>
+                            <span class="progress-count" th:text="${disputedCount}">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><span class="card-title">Priority Breakdown</span></div>
+                <div class="card-body">
+                    <div class="progress-list">
+                        <div class="progress-row">
+                            <span class="progress-label">Immediate</span>
+                            <div class="progress-track"><div class="progress-fill red" th:style="'width:' + (${totalItems} > 0 ? (${criticalCount} * 100 / ${totalItems}) : 0) + '%'"></div></div>
+                            <span class="progress-count" th:text="${criticalCount}">0</span>
+                        </div>
+                        <div class="progress-row">
+                            <span class="progress-label">Urgent</span>
+                            <div class="progress-track"><div class="progress-fill amber" th:style="'width:' + (${totalItems} > 0 ? (${urgentCount} * 100 / ${totalItems}) : 0) + '%'"></div></div>
+                            <span class="progress-count" th:text="${urgentCount}">0</span>
+                        </div>
+                        <div class="progress-row">
+                            <span class="progress-label">Standard</span>
+                            <div class="progress-track"><div class="progress-fill blue" th:style="'width:' + (${totalItems} > 0 ? ((${totalItems} - ${criticalCount} - ${urgentCount}) * 100 / ${totalItems}) : 0) + '%'"></div></div>
+                            <span class="progress-count" th:text="${totalItems - criticalCount - urgentCount}">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── MONTHLY REPORT ── -->
+        <div class="card" id="monthlyReportSection">
+            <div class="card-header">
+                <span class="card-title">Monthly Report</span>
+                <div th:if="${filteredItems != null and !filteredItems.isEmpty()}" style="display:flex; gap: 8px;" class="no-print">
+                    <button type="button" class="btn btn-ghost" onclick="printMonthly()" style="font-size:12px;padding:6px 14px;">
+                        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        Print PDF
+                    </button>
+                    <a th:href="@{/reports/export(month=${selectedMonth},year=${selectedYear})}" class="btn btn-primary" style="font-size:12px;padding:6px 14px;">
+                        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        Export Excel
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="get" action="/reports" class="no-print">
+                    <input type="hidden" name="packageId" th:if="${packageId != null}" th:value="${packageId}"/>
+                    <div class="filter-row">
+                        <div class="filter-group">
+                            <label class="filter-label-sm">Month</label>
+                            <select name="month" class="filter-select">
+                                <option th:each="m : ${months}" th:value="${m.value}" th:text="${m.name}" th:selected="${m.value == selectedMonth}"></option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label-sm">Year</label>
+                            <select name="year" class="filter-select">
+                                <option th:each="y : ${availableYears}" th:value="${y}" th:text="${y}" th:selected="${y == selectedYear}"></option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="align-self:flex-end;">
+                            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                            Generate
+                        </button>
+                    </div>
+                </form>
+                <p class="result-count">
+                    Showing <strong th:text="${filteredItems.size()}">0</strong> item(s)
+                    for <strong th:text="${selectedMonth + '/' + selectedYear}"></strong>
+                </p>
+                <div th:if="${filteredItems.isEmpty()}" class="no-data">No items dispatched in the selected period.</div>
+                <div class="table-wrap" th:if="${!filteredItems.isEmpty()}">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Delivery ID</th>
+                                <th>Sender</th>
+                                <th>Recipient</th>
+                                <th>Destination</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="item : ${filteredItems}">
+                                <td>
+                                    <a th:href="@{/reports(packageId=${item.deliveryId},month=${selectedMonth},year=${selectedYear})}"
+                                       class="id-link" th:text="${item.deliveryId}">DEL-2026-001</a>
+                                </td>
+                                <td th:text="${item.senderName}">—</td>
+                                <td th:text="${item.recipient.fullName}">—</td>
+                                <td th:text="${item.destination}">—</td>
+                                <td>
+                                    <span class="badge" th:classappend="'badge-' + ${item.priority.name()}" th:text="${item.priority}">NORMAL</span>
+                                </td>
+                                <td>
+                                    <span class="badge" th:classappend="'badge-' + ${item.currentStatus.name()}" th:text="${item.currentStatus.name().replace('_',' ')}">REGISTERED</span>
+                                </td>
+                                <td th:text="${#temporals.format(item.createdAt,'dd MMM yyyy')}">01 Jan 2026</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── SECTION DIVIDER ── -->
+        <div class="section-divider"><span>Package Report</span></div>
+
+        <p class="page-sub" style="margin-bottom:14px;">Click a delivery ID above, or search below, to generate a full package report.</p>
+
+        <!-- ── PACKAGE SEARCH ── -->
+        <form method="get" action="/reports" class="no-print">
+            <input type="hidden" name="month" th:value="${selectedMonth}"/>
+            <input type="hidden" name="year"  th:value="${selectedYear}"/>
+            <div class="pkg-search-row">
+                <div class="filter-group">
+                    <label class="filter-label-sm">Search by Delivery ID</label>
+                    <input type="text" name="packageId" class="pkg-input"
+                           placeholder="e.g. DEL-2026-A1B2C3"
+                           th:value="${packageId}"
+                           list="idSuggestions"
+                           autocomplete="off"/>
+                    <datalist id="idSuggestions">
+                        <option th:each="i : ${allItems}" th:value="${i.deliveryId}" th:label="${i.deliveryId + ' — ' + i.recipient.fullName}"></option>
+                    </datalist>
+                </div>
+                <button type="submit" class="btn btn-primary" style="align-self:flex-end;">
+                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                    Search
+                </button>
+                <button type="button" th:if="${pkgItem != null}" onclick="printPackage()"
+                        class="btn btn-ghost no-print" style="align-self:flex-end;">
+                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    Print
+                </button>
+            </div>
+        </form>
+
+        <!-- Not found -->
+        <div class="alert-error" th:if="${pkgNotFound}">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+            No package found with ID "<strong th:text="${pkgSearchedId}"></strong>". Please check and try again.
+        </div>
+
+        <!-- ── PACKAGE RESULT ── -->
+        <div th:if="${pkgItem != null}" id="packageReportSection">
+
+            <!-- Package details -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">
+                        Package Details —
+                        <span th:text="${pkgItem.deliveryId}" style="color:var(--blue);font-family:monospace;font-weight:700;"></span>
+                    </span>
+                    <span class="badge" th:classappend="'badge-' + ${pkgItem.currentStatus.name()}"
+                          th:text="${pkgItem.currentStatus.name().replace('_',' ')}">REGISTERED</span>
+                </div>
+                <div class="card-body">
+                    <dl class="kv-grid">
+                        <dt>Sender</dt>          <dd th:text="${pkgItem.senderName}">—</dd>
+                        <dt>Sender Phone</dt>    <dd th:text="${pkgItem.senderPhone != null ? pkgItem.senderPhone : '—'}">—</dd>
+                        <dt>Recipient</dt>       <dd th:text="${pkgItem.recipient.fullName}">—</dd>
+                        <dt>Recipient Email</dt> <dd th:text="${pkgItem.recipient.email}">—</dd>
+                        <dt>Destination</dt>     <dd th:text="${pkgItem.destination}">—</dd>
+                        <dt>Priority</dt>
+                        <dd><span class="badge" th:classappend="'badge-' + ${pkgItem.priority.name()}" th:text="${pkgItem.priority}">NORMAL</span></dd>
+                        <dt>Registered On</dt>   <dd th:text="${#temporals.format(pkgItem.createdAt,'dd MMM yyyy, HH:mm')}">—</dd>
+                        <dt>Registered By</dt>   <dd th:text="${pkgItem.registeredBy.fullName}">—</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <!-- Delivery status timeline -->
+            <div class="card">
+                <div class="card-header"><span class="card-title">Delivery Status</span></div>
+                <div class="card-body">
+                    <div style="display:flex;flex-direction:column;gap:4px;">
+
+                        <!-- REGISTERED -->
+                        <div style="display:flex;gap:12px;">
+                            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
+                                <div style="width:10px;height:10px;border-radius:50%;background:#1d4ed8;margin-top:3px;flex-shrink:0;"></div>
+                                <div style="width:2px;background:#f3f4f6;flex:1;margin-top:4px;min-height:24px;"></div>
+                            </div>
+                            <div style="background:#fafafa;border:1px solid var(--border);border-radius:8px;padding:10px 14px;flex:1;margin-bottom:8px;">
+                                <span style="display:inline-flex;align-items:center;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:#eff6ff;color:#1d4ed8;margin-bottom:6px;">Registered</span>
+                                <p style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px;">Package registered into the system</p>
+                                <div style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                    <span th:text="${pkgItem.registeredBy.fullName}">—</span>
+                                    <span style="font-size:10px;font-weight:700;background:#f3f4f6;color:#374151;padding:1px 6px;border-radius:20px;text-transform:uppercase;" th:text="${pkgItem.registeredBy.role.name().replace('_',' ')}">REGISTRY STAFF</span>
+                                    <span style="width:3px;height:3px;border-radius:50%;background:#d1d5db;display:inline-block;"></span>
+                                    <span th:text="${#temporals.format(pkgItem.createdAt,'dd MMM yyyy, HH:mm')}">—</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- IN TRANSIT -->
+                        <div th:if="${pkgItem.currentStatus.name() != 'REGISTERED'}" style="display:flex;gap:12px;">
+                            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
+                                <div style="width:10px;height:10px;border-radius:50%;background:#3b82f6;margin-top:3px;flex-shrink:0;"></div>
+                                <div style="width:2px;background:#f3f4f6;flex:1;margin-top:4px;min-height:24px;"></div>
+                            </div>
+                            <div style="background:#fafafa;border:1px solid var(--border);border-radius:8px;padding:10px 14px;flex:1;margin-bottom:8px;">
+                                <span style="display:inline-flex;align-items:center;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:#e0f2fe;color:#0369a1;margin-bottom:6px;">In Transit</span>
+                                <p style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px;">Custody transferred — item dispatched with courier</p>
+                                <div style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;">
+                                    <span th:text="${pkgLogs != null and !pkgLogs.isEmpty() ? pkgLogs[0].performedBy.fullName : pkgItem.registeredBy.fullName}">—</span>
+                                    <span style="font-size:10px;font-weight:700;background:#f3f4f6;color:#374151;padding:1px 6px;border-radius:20px;text-transform:uppercase;">REGISTRY STAFF</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DELIVERED -->
+                        <div th:if="${pkgDelivered}" style="display:flex;gap:12px;">
+                            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
+                                <div style="width:10px;height:10px;border-radius:50%;background:#10b981;margin-top:3px;flex-shrink:0;"></div>
+                                <div style="width:2px;background:#f3f4f6;flex:1;margin-top:4px;min-height:24px;" th:if="${pkgItem.currentStatus.name() == 'VERIFIED'}"></div>
+                            </div>
+                            <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:10px 14px;flex:1;margin-bottom:8px;">
+                                <span style="display:inline-flex;align-items:center;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:#dcfce7;color:#166534;margin-bottom:6px;">Delivered</span>
+                                <p style="font-size:12px;font-weight:600;color:#166534;margin-bottom:4px;">Package delivered to recipient location</p>
+                                <div style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                    <span th:if="${pkgLogs != null}" th:text="${#lists.isEmpty(pkgLogs) ? pkgItem.registeredBy.fullName : pkgLogs.?[eventDescription.contains('DELIVERED') or eventDescription.contains('Delivered')].isEmpty() ? pkgItem.registeredBy.fullName : pkgLogs.?[eventDescription.contains('DELIVERED') or eventDescription.contains('Delivered')][0].performedBy.fullName}">—</span>
+                                    <span style="font-size:10px;font-weight:700;background:#f3f4f6;color:#374151;padding:1px 6px;border-radius:20px;text-transform:uppercase;">RECIPIENT STAFF</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- VERIFIED -->
+                        <div th:if="${pkgItem.currentStatus.name() == 'VERIFIED'}" style="display:flex;gap:12px;">
+                            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
+                                <div style="width:10px;height:10px;border-radius:50%;background:#059669;margin-top:3px;flex-shrink:0;"></div>
+                            </div>
+                            <div style="background:#d1fae5;border:1px solid #6ee7b7;border-radius:8px;padding:10px 14px;flex:1;margin-bottom:8px;">
+                                <span style="display:inline-flex;align-items:center;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:#a7f3d0;color:#065f46;margin-bottom:6px;">Verified</span>
+                                <p style="font-size:12px;font-weight:600;color:#065f46;margin-bottom:4px;">Receipt verified via OTP — delivery confirmed</p>
+                                <div style="font-size:11px;color:#374151;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                    <span th:if="${pkgLogs != null}" th:text="${#lists.isEmpty(pkgLogs) ? pkgItem.registeredBy.fullName : pkgLogs.?[eventDescription.contains('VERIFIED') or eventDescription.contains('verified') or eventDescription.contains('OTP')].isEmpty() ? pkgItem.registeredBy.fullName : pkgLogs.?[eventDescription.contains('VERIFIED') or eventDescription.contains('verified') or eventDescription.contains('OTP')][0].performedBy.fullName}">—</span>
+                                    <span style="font-size:10px;font-weight:700;background:#d1fae5;color:#065f46;padding:1px 6px;border-radius:20px;text-transform:uppercase;">RECIPIENT STAFF</span>
+                                    <span style="width:3px;height:3px;border-radius:50%;background:#d1d5db;display:inline-block;"></span>
+                                    <span th:if="${pkgLogs != null}" th:text="${#lists.isEmpty(pkgLogs) ? '' : pkgLogs.?[eventDescription.contains('VERIFIED') or eventDescription.contains('verified') or eventDescription.contains('OTP')].isEmpty() ? '' : #temporals.format(pkgLogs.?[eventDescription.contains('VERIFIED') or eventDescription.contains('verified') or eventDescription.contains('OTP')][0].eventTimestamp,'dd MMM yyyy, HH:mm')}">—</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DISPUTED -->
+                        <div th:if="${pkgHasDispute}" style="display:flex;gap:12px;">
+                            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
+                                <div style="width:10px;height:10px;border-radius:50%;background:#ef4444;margin-top:3px;flex-shrink:0;"></div>
+                            </div>
+                            <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:10px 14px;flex:1;margin-bottom:8px;">
+                                <span style="display:inline-flex;align-items:center;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:#fee2e2;color:#991b1b;margin-bottom:6px;">Disputed</span>
+                                <p style="font-size:12px;font-weight:600;color:#991b1b;margin-bottom:4px;">Dispute raised — requires attention</p>
+                                <div style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;" th:if="${pkgDispute != null}">
+                                    <span th:text="${pkgDispute.raisedBy.fullName}">—</span>
+                                    <span style="font-size:10px;font-weight:700;background:#fee2e2;color:#991b1b;padding:1px 6px;border-radius:20px;text-transform:uppercase;" th:text="${pkgDispute.raisedBy.role.name().replace('_',' ')}">REGISTRY STAFF</span>
+                                    <span style="width:3px;height:3px;border-radius:50%;background:#d1d5db;display:inline-block;"></span>
+                                    <span th:text="${#temporals.format(pkgDispute.createdAt,'dd MMM yyyy, HH:mm')}">—</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- UNCOLLECTED -->
+                        <div th:if="${pkgItem.currentStatus.name() == 'UNCOLLECTED' or pkgItem.currentStatus.name() == 'RETURNED_TO_SENDER'}" style="display:flex;gap:12px;">
+                            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
+                                <div style="width:10px;height:10px;border-radius:50%;background:#d97706;margin-top:3px;flex-shrink:0;"></div>
+                            </div>
+                            <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 14px;flex:1;margin-bottom:8px;">
+                                <span style="display:inline-flex;align-items:center;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:#fef3c7;color:#78350f;margin-bottom:6px;"
+                                      th:text="${pkgItem.currentStatus.name() == 'RETURNED_TO_SENDER' ? 'Returned to Sender' : 'Uncollected'}">Uncollected</span>
+                                <p style="font-size:12px;font-weight:600;color:#78350f;margin-bottom:2px;"
+                                   th:text="${pkgItem.currentStatus.name() == 'RETURNED_TO_SENDER' ? 'Package returned to sender — not collected within 5 business days' : 'Package not collected within 5 business days'}">
+                                </p>
+                                <p style="font-size:11px;color:var(--muted);"
+                                   th:text="${pkgItem.currentStatus.name() == 'RETURNED_TO_SENDER' ? 'Sender has been notified to collect the package from the registry.' : 'Registry Staff action required.'}">
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Still pending -->
+                        <div th:if="${!pkgDelivered and !pkgHasDispute
+                                      and pkgItem.currentStatus.name() != 'REGISTERED'
+                                      and pkgItem.currentStatus.name() != 'UNCOLLECTED'
+                                      and pkgItem.currentStatus.name() != 'RETURNED_TO_SENDER'}"
+                             style="display:flex;gap:12px;">
+                            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
+                                <div style="width:10px;height:10px;border-radius:50%;background:white;border:2px dashed #d97706;margin-top:3px;flex-shrink:0;"></div>
+                            </div>
+                            <div style="background:#fffbeb;border:1px dashed #fcd34d;border-radius:8px;padding:10px 14px;flex:1;margin-bottom:8px;">
+                                <span style="display:inline-flex;align-items:center;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:#fef9c3;color:#854d0e;margin-bottom:6px;">Pending</span>
+                                <p style="font-size:12px;font-weight:600;color:#92400e;margin-bottom:2px;">Awaiting delivery confirmation</p>
+                                <p style="font-size:11px;color:var(--muted);" th:text="'Current status: ' + ${pkgItem.currentStatus.name().replace('_',' ')}">—</p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dispute status -->
+            <div class="card">
+                <div class="card-header"><span class="card-title">Dispute Status</span></div>
+                <div class="card-body">
+                    <div class="no-dispute-box" th:if="${!pkgHasDispute}">
+                        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        No dispute has been raised for this package.
+                    </div>
+                    <div class="dispute-box" th:if="${pkgHasDispute and pkgDispute != null}">
+                        <div class="dispute-box-row">
+                            <span class="dispute-box-label">Dispute ID</span>
+                            <span class="dispute-box-val" th:text="${pkgDispute.disputeId}">—</span>
+                        </div>
+                        <div class="dispute-box-row">
+                            <span class="dispute-box-label">Raised By</span>
+                            <span class="dispute-box-val" th:text="${pkgDispute.raisedBy.fullName + ' (' + pkgDispute.raisedBy.email + ')'}">—</span>
+                        </div>
+                        <div class="dispute-box-row">
+                            <span class="dispute-box-label">Raised On</span>
+                            <span class="dispute-box-val" th:text="${#temporals.format(pkgDispute.createdAt,'dd MMM yyyy, HH:mm')}">—</span>
+                        </div>
+                        <div class="dispute-box-row">
+                            <span class="dispute-box-label">Description</span>
+                            <span class="dispute-box-val" th:text="${pkgDispute.description}">—</span>
+                        </div>
+                        <div class="dispute-box-row">
+                            <span class="dispute-box-label">Status</span>
+                            <span class="badge" th:classappend="'badge-' + ${pkgDispute.status.name()}" th:text="${pkgDispute.status.name().replace('_',' ')}">OPEN</span>
+                        </div>
+                        <div class="dispute-box-row" th:if="${pkgDispute.resolvedAt != null}">
+                            <span class="dispute-box-label">Resolved On</span>
+                            <span class="dispute-box-val" th:text="${#temporals.format(pkgDispute.resolvedAt,'dd MMM yyyy, HH:mm')}">—</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── ACTION REQUIRED — REGISTRY STAFF ONLY, UNCOLLECTED ONLY ── -->
+            <div class="card no-print"
+                 th:if="${pkgItem.currentStatus.name() == 'UNCOLLECTED' and
+                          currentUser.role == T(com.jkuat.maildelivery.model.User.Role).REGISTRY_STAFF}">
+                <div class="card-header">
+                    <span class="card-title" style="color:#b45309;">
+                        <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;"><path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                        Action Required — Package Uncollected
+                    </span>
+                </div>
+                <div class="card-body">
+                    <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">
+                        This package was not collected within 5 business days.
+                        Choose an action below. The sender and recipient will be notified automatically.
+                    </p>
+
+                    <!-- Return to Sender -->
+                    <form th:action="@{/uncollected/return-to-sender}" method="post"
+                          style="margin-bottom:10px;"
+                          onsubmit="return confirm('Return package to sender? This cannot be undone.')">
+                        <input type="hidden" name="deliveryId" th:value="${pkgItem.deliveryId}"/>
+                        <input type="hidden" name="month"      th:value="${selectedMonth}"/>
+                        <input type="hidden" name="year"       th:value="${selectedYear}"/>
+                        <div class="action-box orange">
+                            <div>
+                                <p class="action-box-title orange">Return to Sender</p>
+                                <p class="action-box-sub">
+                                    Mark this package as returned. Sender will receive
+                                    an SMS and email notification to collect from the registry.
+                                </p>
+                            </div>
+                            <button type="submit" class="btn btn-orange" style="flex-shrink:0;align-self:center;">
+                                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/></svg>
+                                Confirm Return
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Extend Hold -->
+                    <form th:action="@{/uncollected/extend-hold}" method="post"
+                          onsubmit="return confirm('Extend hold by 5 days? The recipient will be notified.')">
+                        <input type="hidden" name="deliveryId" th:value="${pkgItem.deliveryId}"/>
+                        <input type="hidden" name="month"      th:value="${selectedMonth}"/>
+                        <input type="hidden" name="year"       th:value="${selectedYear}"/>
+                        <div class="action-box blue">
+                            <div>
+                                <p class="action-box-title blue">Extend Hold</p>
+                                <p class="action-box-sub">
+                                    Reset the 5-day collection clock and give the recipient
+                                    another 5 days. They will receive a reminder notification.
+                                </p>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="flex-shrink:0;align-self:center;">
+                                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                Extend 5 Days
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Full audit trail -->
+            <div class="card no-print">
+                <div class="card-header"><span class="card-title">Full Audit Trail</span></div>
+                <div class="card-body">
+                    <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">
+                        View every status change, custody transfer, and OTP event for this package.
+                    </p>
+                    <a th:href="@{/audit/{id}(id=${pkgItem.deliveryId})}" class="btn btn-primary">
+                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                        Open Audit Trail
+                    </a>
+                </div>
+            </div>
+
+        </div><!-- /package report -->
+
+    </div><!-- /page -->
+</div><!-- /main-wrap -->
+
+<script>
+    function printMonthly() {
+        const el  = document.getElementById('monthlyReportSection');
+        const win = window.open('', '_blank');
+        win.document.write('<html><head><title>Monthly Report</title>');
+        win.document.write('<style>body{font-family:Arial,sans-serif;padding:1.5rem}table{width:100%;border-collapse:collapse}th,td{border:1px solid #e5e7eb;padding:0.5rem 0.75rem;font-size:0.85rem;text-align:left}th{background:#f9fafb;color:#6b7280}.badge{padding:2px 8px;border-radius:20px;font-size:0.75rem}.badge-VERIFIED,.badge-DELIVERED{background:#d1fae5;color:#065f46}.badge-IN_TRANSIT{background:#fef9c3;color:#854d0e}.badge-DISPUTED{background:#fee2e2;color:#991b1b}.badge-REGISTERED{background:#eff6ff;color:#1d4ed8}.badge-DELIVERY_ATTEMPTED{background:#f3f4f6;color:#374151}.badge-UNCOLLECTED{background:#fef3c7;color:#78350f}.badge-RETURNED_TO_SENDER{background:#ffedd5;color:#9a3412}.badge-CRITICAL{background:#fee2e2;color:#991b1b}.badge-URGENT{background:#fef9c3;color:#854d0e}.badge-NORMAL{background:#f3f4f6;color:#374151}</style>');
+        win.document.write('</head><body>');
+        const table   = el.querySelector('table');
+        const heading = el.querySelector('.card-title');
+        const count   = el.querySelector('.result-count');
+        if (heading) win.document.write('<h2>' + heading.innerText + '</h2>');
+        if (count)   win.document.write('<p>' + count.innerText + '</p><br>');
+        if (table)   win.document.write(table.outerHTML);
+        else         win.document.write('<p>No items to display.</p>');
+        win.document.write('</body></html>');
+        win.document.close();
+        win.print();
+    }
+
+    function printPackage() {
+        const el  = document.getElementById('packageReportSection');
+        const win = window.open('', '_blank');
+        win.document.write('<html><head><title>Package Report</title>');
+        win.document.write('<style>body{font-family:Arial,sans-serif;padding:1.5rem}.card{border:1px solid #e5e7eb;border-radius:8px;padding:1rem;margin-bottom:1rem}.card-header{padding-bottom:0.5rem;margin-bottom:0.75rem;border-bottom:1px solid #e5e7eb;font-weight:700}.kv-grid{display:grid;grid-template-columns:160px 1fr;gap:0.3rem}dt{font-size:0.8rem;color:#6b7280;padding:0.25rem 0;text-transform:uppercase;letter-spacing:.3px}dd{font-size:0.875rem;font-weight:500;padding:0.25rem 0}.badge{padding:2px 8px;border-radius:20px;font-size:0.75rem}.badge-VERIFIED,.badge-DELIVERED{background:#d1fae5;color:#065f46}.badge-IN_TRANSIT{background:#fef9c3;color:#854d0e}.badge-DISPUTED{background:#fee2e2;color:#991b1b}.badge-REGISTERED{background:#eff6ff;color:#1d4ed8}.badge-UNCOLLECTED{background:#fef3c7;color:#78350f}.badge-RETURNED_TO_SENDER{background:#ffedd5;color:#9a3412}.badge-OPEN{background:#fee2e2;color:#991b1b}.badge-RESOLVED{background:#d1fae5;color:#065f46}.badge-UNDER_REVIEW{background:#fef9c3;color:#854d0e}.badge-CRITICAL{background:#fee2e2;color:#991b1b}.badge-URGENT{background:#fef9c3;color:#854d0e}.badge-NORMAL{background:#f3f4f6;color:#374151}.no-print{display:none}</style>');
+        win.document.write('</head><body>');
+        win.document.write(el.innerHTML);
+        win.document.write('</body></html>');
+        win.document.close();
+        win.print();
+    }
+
+    function toggleDD(e) {
+        e.stopPropagation();
+        document.getElementById('userDropdown').classList.toggle('open');
+    }
+    document.addEventListener('click', () => {
+        document.getElementById('userDropdown').classList.remove('open');
+    });
+</script>
+</body>
+</html>

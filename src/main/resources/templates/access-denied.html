@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Access Denied - JKUAT Mail Delivery</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5;
+               display: flex; justify-content: center;
+               align-items: center; min-height: 100vh; }
+        .card { background: white; padding: 2.5rem; border-radius: 10px;
+                width: 100%; max-width: 450px; text-align: center;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .icon { font-size: 3rem; margin-bottom: 1rem; }
+        h2 { color: #dc2626; font-size: 1.4rem; margin-bottom: 0.75rem; }
+        p { color: #6b7280; font-size: 0.95rem; line-height: 1.6;
+            margin-bottom: 1.5rem; }
+        .btn { display: inline-block; padding: 0.65rem 1.5rem;
+               background: #1a56db; color: white; border-radius: 6px;
+               text-decoration: none; font-size: 0.9rem; margin: 0.25rem; }
+        .btn:hover { background: #1e40af; }
+        .btn-secondary { background: #6b7280; }
+        .btn-secondary:hover { background: #4b5563; }
+        .role-badge { display: inline-block; background: #eff6ff;
+                      color: #1a56db; border-radius: 999px;
+                      padding: 0.25rem 0.75rem; font-size: 0.8rem;
+                      font-weight: bold; margin-bottom: 1rem; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="icon">🔒</div>
+    <h2>Access Denied</h2>
+
+    <div th:if="${currentUser}" class="role-badge"
+         th:text="${currentUser.role.name().replace('_', ' ')}">YOUR ROLE</div>
+
+    <p>You do not have permission to view this page.
+       Please contact your system administrator if you believe this is an error.</p>
+
+    <!-- COURIER: send them back to status page -->
+    <div sec:authorize="hasRole('COURIER')">
+        <a href="/status" class="btn">Go to Status Updates</a>
+    </div>
+
+    <!-- RECIPIENT_STAFF: send to OTP verification page -->
+    <div sec:authorize="hasRole('RECIPIENT_STAFF')">
+        <a href="/otp" class="btn">Go to OTP Verification</a>
+    </div>
+
+    <!-- REGISTRY_STAFF: send to dashboard -->
+    <div sec:authorize="hasRole('REGISTRY_STAFF')">
+        <a href="/dashboard" class="btn">Go to Dashboard</a>
+    </div>
+
+    <a href="/login?logout" class="btn btn-secondary">Sign Out</a>
+</div>
+</body>
+</html>

@@ -1,0 +1,15 @@
+spring.application.name=maildelivery
+
+spring.datasource.url=jdbc:mysql://localhost:3306/jkuat_maildelivery?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+spring.datasource.username=root
+spring.datasource.password=YOUR_DB_PASSWORD_HERE
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
+
+server.port=8080
+
+africastalking.username=mail_delivery
+africastalking.api.key=YOUR_AFRICASTALKING_API_KEY_HERE

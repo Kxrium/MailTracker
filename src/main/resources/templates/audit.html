@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Audit Trail – JKUAT Registry</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+            --blue:#1d4ed8;--blue-dark:#1e3a8a;--blue-light:#eff6ff;
+            --sidebar-w:220px;--radius:10px;--border:#e5e7eb;
+            --text:#111827;--muted:#6b7280;--bg:#f3f6fb;
+            --shadow:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);
+            --shadow-md:0 4px 16px rgba(0,0,0,.09);
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;}
+
+        /* SIDEBAR */
+        .sidebar{width:var(--sidebar-w);background:white;border-right:1px solid var(--border);position:fixed;top:0;left:0;height:100vh;display:flex;flex-direction:column;z-index:50;overflow-y:auto;}
+        .sidebar-brand{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--border);}
+        .brand-logo{width:34px;height:34px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:13px;flex-shrink:0;}
+        .brand-text strong{display:block;font-size:13px;font-weight:700;}
+        .brand-text span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;}
+        .sidebar-nav{padding:10px;flex:1;}
+        .nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;text-decoration:none;color:#374151;font-size:13px;font-weight:500;margin-bottom:2px;transition:all .15s;}
+        .nav-item svg{flex-shrink:0;width:16px;height:16px;opacity:.6;}
+        .nav-item:hover{background:var(--blue-light);color:var(--blue);}
+        .nav-item:hover svg{opacity:1;}
+        .nav-item.active{background:var(--blue);color:white;}
+        .nav-item.active svg{opacity:1;}
+        .sidebar-footer{padding:10px;border-top:1px solid var(--border);}
+        .nav-item.logout{color:#dc2626;}
+        .nav-item.logout:hover{background:#fee2e2;color:#b91c1c;}
+
+        /* MAIN */
+        .main-wrap{margin-left:var(--sidebar-w);display:flex;flex-direction:column;min-height:100vh;}
+
+        /* TOPBAR */
+        .topbar{height:56px;background:white;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:40;}
+        .breadcrumb{font-size:11px;color:var(--muted);}
+        .breadcrumb span{color:var(--blue);font-weight:600;}
+        .topbar-search{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 12px;width:220px;}
+        .topbar-search input{border:none;background:transparent;font-size:13px;color:var(--text);width:100%;outline:none;font-family:inherit;}
+        .topbar-right{display:flex;align-items:center;gap:10px;}
+        .icon-btn{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:white;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);transition:all .15s;}
+        .icon-btn:hover{background:var(--blue-light);color:var(--blue);}
+        .user-chip{display:flex;align-items:center;gap:9px;cursor:pointer;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:white;position:relative;}
+        .user-chip:hover{background:var(--blue-light);}
+        .u-avatar{width:28px;height:28px;border-radius:6px;background:var(--blue);color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+        .u-name{font-size:12px;font-weight:600;}
+        .u-role{font-size:10px;color:var(--muted);}
+        .dropdown{display:none;position:absolute;top:calc(100% + 8px);right:0;background:white;border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-md);min-width:210px;z-index:100;overflow:hidden;}
+        .dropdown.open{display:block;}
+        .dd-header{padding:12px 14px;border-bottom:1px solid var(--border);background:#fafafa;}
+        .dd-name{font-weight:600;font-size:13px;}
+        .dd-email{font-size:11px;color:var(--muted);margin-top:1px;}
+        .dd-role-tag{margin-top:6px;display:inline-block;font-size:10px;background:var(--blue-light);color:var(--blue);padding:2px 8px;border-radius:20px;font-weight:600;}
+        .dd-body{padding:6px;}
+        .dd-link{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;text-decoration:none;font-size:13px;color:#dc2626;}
+        .dd-link:hover{background:#fee2e2;}
+
+        /* PAGE */
+        .page{padding:24px;flex:1;}
+        .page-eyebrow{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-bottom:2px;}
+        .page-title{font-size:22px;font-weight:700;}
+        .page-sub{font-size:13px;color:var(--muted);margin-top:3px;margin-bottom:20px;}
+
+        /* ALERTS */
+        .alert{padding:11px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;max-width:960px;}
+        .alert-success{background:#dcfce7;color:#166534;border:1px solid #bbf7d0;}
+        .alert-error{background:#fee2e2;color:#991b1b;border:1px solid #fecaca;}
+
+        /* CARDS */
+        .card{background:white;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);max-width:960px;margin-bottom:16px;overflow:hidden;}
+        .card-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;}
+        .card-header-left{display:flex;align-items:center;gap:10px;}
+        .card-icon{width:32px;height:32px;border-radius:7px;background:var(--blue-light);display:flex;align-items:center;justify-content:center;color:var(--blue);flex-shrink:0;}
+        .card-title{font-size:14px;font-weight:700;}
+        .card-body{padding:20px;}
+
+        /* FILTER ROW */
+        .filter-grid{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:14px;align-items:end;}
+        .form-group{display:flex;flex-direction:column;gap:5px;}
+        .form-label{font-size:12px;font-weight:600;color:#374151;}
+        .form-input,.form-select{padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);font-family:inherit;outline:none;transition:border-color .15s,box-shadow .15s;background:white;width:100%;}
+        .form-input:focus,.form-select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,78,216,.08);}
+        .form-input::placeholder{color:#9ca3af;}
+        .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;border:none;transition:all .15s;text-decoration:none;white-space:nowrap;}
+        .btn-ghost{background:white;color:var(--text);border:1px solid var(--border);}
+        .btn-ghost:hover{background:var(--bg);}
+        .btn-primary{background:var(--blue);color:white;}
+        .btn-primary:hover{background:var(--blue-dark);}
+
+        /* ITEMS LIST */
+        .items-list{border:1px solid var(--border);border-radius:8px;overflow:hidden;max-height:280px;overflow-y:auto;}
+        .list-header{display:grid;grid-template-columns:32px 1fr 120px 90px 130px;gap:8px;padding:8px 14px;background:#f9fafb;border-bottom:1px solid var(--border);font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;}
+        .item-row{display:grid;grid-template-columns:32px 1fr 120px 90px 130px;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #f9fafb;cursor:pointer;transition:background .1s;}
+        .item-row:last-child{border-bottom:none;}
+        .item-row:hover{background:#f9fafb;}
+        .item-row input[type="radio"]{justify-self:center;accent-color:var(--blue);}
+        .item-row label{font-size:13px;cursor:pointer;line-height:1.4;}
+        .item-row label strong{display:block;font-size:12px;font-weight:700;}
+        .item-row label span{font-size:11px;color:var(--muted);}
+        .list-actions{padding:14px 0 0;}
+
+        /* BADGES */
+        .badge{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;display:inline-block;}
+        .badge.NORMAL{background:#f3f4f6;color:#374151;}
+        .badge.URGENT{background:#fef3c7;color:#92400e;}
+        .badge.CRITICAL{background:#fee2e2;color:#991b1b;}
+        .badge.REGISTERED{background:#eff6ff;color:#1e40af;}
+        .badge.IN_TRANSIT{background:#fef3c7;color:#92400e;}
+        .badge.DELIVERED{background:#d1fae5;color:#065f46;}
+        .badge.VERIFIED{background:#d1fae5;color:#065f46;}
+        .badge.DISPUTED{background:#fee2e2;color:#991b1b;}
+        .badge.UNCOLLECTED { background: #fef3c7; color: #78350f; }
+        .badge.RETURNED_TO_SENDER { background: #ffedd5; color: #9a3412; }
+        .badge.DELIVERY_ATTEMPTED{background:#f3f4f6;color:#374151;}
+        .courier-tag{font-size:11px;color:var(--muted);background:#f3f4f6;padding:3px 8px;border-radius:4px;}
+        .no-courier{font-size:11px;color:#d1d5db;}
+
+        /* DETAIL GRID */
+        .detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+        .detail-item .d-label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px;}
+        .detail-item .d-value{font-size:13px;color:var(--text);font-weight:600;}
+
+        /* TIMELINE */
+        .timeline{display:flex;flex-direction:column;gap:0;}
+        .tl-item{display:flex;gap:14px;}
+        .tl-left{display:flex;flex-direction:column;align-items:center;flex-shrink:0;}
+        .tl-dot{width:12px;height:12px;border-radius:50%;background:var(--blue);border:2px solid var(--blue);flex-shrink:0;margin-top:4px;}
+        .tl-dot.first   {background:#059669;border-color:#059669;}
+        .tl-dot.otp     {background:#f59e0b;border-color:#f59e0b;}
+        .tl-dot.verified{background:#10b981;border-color:#10b981;}
+        .tl-dot.custody {background:#3b82f6;border-color:#3b82f6;}
+        .tl-dot.dispute {background:#ef4444;border-color:#ef4444;}
+        .tl-dot.last    {background:#7c3aed;border-color:#7c3aed;}
+        .tl-line{width:2px;background:var(--border);flex:1;margin-top:4px;min-height:24px;}
+        .tl-content{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;flex:1;margin-bottom:10px;}
+        .tl-event{font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px;}
+        .tl-meta{font-size:11px;color:var(--muted);}
+        .role-tag{display:inline-block;background:#f3f4f6;color:#374151;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:4px;text-transform:uppercase;letter-spacing:.03em;vertical-align:middle;}
+
+        /* EMPTY / EXPORT */
+        .empty-state{text-align:center;padding:2.5rem;color:#9ca3af;font-size:13px;}
+        .export-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:600;color:var(--text);background:white;cursor:pointer;margin-bottom:14px;font-family:inherit;text-decoration:none;}
+        .export-btn:hover{background:var(--bg);}
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-logo">JK</div>
+        <div class="brand-text">
+            <strong>JKUAT Registry</strong>
+            <span>Mail &amp; Logistics</span>
+        </div>
+    </div>
+    <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Dashboard
+        </a>
+        <a href="/dispatch" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 4v16m8-8H4"/></svg>
+            Register Item
+        </a>
+        <a href="/custody" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-4-4v8m0 0l-3-3m3 3l3-3"/></svg>
+            Custody Transfer
+        </a>
+        <a href="/status" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Update Status
+        </a>
+        <a href="/priority" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 4h18M3 9h14M3 14h10M3 19h6"/></svg>
+            Priority Update
+        </a>
+        <a href="/otp" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+            OTP Verification
+        </a>
+        <a href="/audit" class="nav-item active">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            Audit Trail
+        </a>
+        <a href="/disputes" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+            Disputes
+        </a>
+        <a href="/reports" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            Reports
+        </a>
+        <a href="/users" class="nav-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+            Manage Users
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <a th:href="@{/logout}" class="nav-item logout">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            Logout
+        </a>
+    </div>
+</div>
+
+<!-- MAIN -->
+<div class="main-wrap">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+        <div class="breadcrumb">Logistics Portal / <span>Audit Trail</span></div>
+        <div class="topbar-search">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#9ca3af" stroke-width="2" style="flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" id="topbarSearch" placeholder="Quick search tracking ID..."
+                   oninput="filterItems()"/>
+        </div>
+        <div class="topbar-right">
+            <button class="icon-btn">
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+            </button>
+            <button class="icon-btn">
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+            </button>
+            <div class="user-chip" onclick="toggleDD(event)">
+                <div class="u-avatar"
+                     th:text="${#strings.toUpperCase(#strings.substring(currentUser.fullName,0,1))}">A</div>
+                <div>
+                    <div class="u-name" th:text="${currentUser.fullName}">Admin</div>
+                    <div class="u-role"
+                         th:text="${currentUser.role == T(com.jkuat.maildelivery.model.User.Role).REGISTRY_STAFF ? 'Central Registry' :
+                                    currentUser.role == T(com.jkuat.maildelivery.model.User.Role).RECIPIENT_STAFF ? 'Recipient Staff' :
+                                    currentUser.role == T(com.jkuat.maildelivery.model.User.Role).COURIER ? 'Courier' : 'Recipient'}">
+                    </div>
+                </div>
+                <div class="dropdown" id="userDropdown">
+                    <div class="dd-header">
+                        <div class="dd-name"  th:text="${currentUser.fullName}"></div>
+                        <div class="dd-email" th:text="${currentUser.email}"></div>
+                        <div class="dd-role-tag"
+                             th:text="${currentUser.role == T(com.jkuat.maildelivery.model.User.Role).REGISTRY_STAFF ? 'Registry Staff' :
+                                        currentUser.role == T(com.jkuat.maildelivery.model.User.Role).RECIPIENT_STAFF ? 'Recipient Staff' :
+                                        currentUser.role == T(com.jkuat.maildelivery.model.User.Role).COURIER ? 'Courier' : 'Recipient'}">
+                        </div>
+                    </div>
+                    <div class="dd-body">
+                        <a th:href="@{/logout}" class="dd-link">
+                            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                            Sign out
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- PAGE -->
+    <div class="page">
+        <div class="page-eyebrow">Logistics Portal</div>
+        <h1 class="page-title">Audit Trail</h1>
+        <p class="page-sub">Filter items by courier or destination, then view the full delivery history.</p>
+
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+        <div th:if="${error}"   class="alert alert-error"   th:text="${error}"></div>
+
+        <!-- ── FILTERS ─────────────────────────────────────────── -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-left">
+                    <div class="card-icon">
+                        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"/></svg>
+                    </div>
+                    <span class="card-title">Filter Items</span>
+                </div>
+                <a href="/audit" class="btn btn-ghost" style="font-size:12px;padding:6px 12px;">Clear filters</a>
+            </div>
+            <div class="card-body">
+                <div class="filter-grid">
+                    <div class="form-group">
+                        <label class="form-label">Courier</label>
+                        <select id="filterCourier" class="form-select" onchange="filterItems()">
+                            <option value="">All couriers</option>
+                            <option th:each="c : ${couriers}" th:value="${c}" th:text="${c}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Destination</label>
+                        <select id="filterDestination" class="form-select" onchange="filterItems()">
+                            <option value="">All destinations</option>
+                            <option th:each="d : ${destinations}" th:value="${d}" th:text="${d}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Search by delivery ID</label>
+                        <input type="text" id="searchInput" class="form-input"
+                               placeholder="e.g. DEL-2026-..." oninput="filterItems()"/>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── ITEM SELECTOR ───────────────────────────────────── -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-left">
+                    <div class="card-icon">
+                        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                    </div>
+                    <span class="card-title">Select item to view audit trail</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="items-list">
+                    <div class="list-header">
+                        <span></span>
+                        <span>Item</span>
+                        <span>Courier</span>
+                        <span>Priority</span>
+                        <span>Status</span>
+                    </div>
+                    <div id="itemsList">
+                        <div th:each="i : ${items}"
+                             class="item-row"
+                             th:attr="data-destination=${i.destination},
+                                      data-id=${i.deliveryId},
+                                      data-courier=${itemCourierMap[i.deliveryId] != null ?
+                                                     itemCourierMap[i.deliveryId] : ''}">
+                            <input type="radio" name="itemSelect"
+                                   th:value="${i.deliveryId}"
+                                   th:id="'rad-' + ${i.deliveryId}"
+                                   th:checked="${item != null and item.deliveryId == i.deliveryId}"/>
+                            <label th:for="'rad-' + ${i.deliveryId}">
+                                <strong th:text="${i.deliveryId}"></strong>
+                                <span th:text="${i.senderName} + ' → ' + ${i.destination}"></span>
+                            </label>
+                            <div>
+                                <span class="courier-tag"
+                                      th:if="${itemCourierMap[i.deliveryId] != null}"
+                                      th:text="${itemCourierMap[i.deliveryId]}"></span>
+                                <span class="no-courier"
+                                      th:if="${itemCourierMap[i.deliveryId] == null}">—</span>
+                            </div>
+                            <div>
+                                <span class="badge"
+                                      th:classappend="${i.priority.name()}"
+                                      th:text="${i.priority}"></span>
+                            </div>
+                            <div>
+                                <span class="badge"
+                                      th:classappend="${i.currentStatus.name()}"
+                                      th:text="${i.currentStatus}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="list-actions">
+                    <button class="btn btn-primary" onclick="viewAudit()">
+                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        View audit trail
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── ITEM DETAILS + TIMELINE ─────────────────────────── -->
+        <div th:if="${item != null}">
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <div class="card-icon">
+                            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                        </div>
+                        <span class="card-title">
+                            Item details —
+                            <span style="color:var(--blue);" th:text="${item.deliveryId}"></span>
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <p class="d-label">Sender</p>
+                            <p class="d-value" th:text="${item.senderName}"></p>
+                        </div>
+                        <div class="detail-item">
+                            <p class="d-label">Recipient</p>
+                            <p class="d-value" th:text="${item.recipient.fullName}"></p>
+                        </div>
+                        <div class="detail-item">
+                            <p class="d-label">Destination</p>
+                            <p class="d-value" th:text="${item.destination}"></p>
+                        </div>
+                        <div class="detail-item">
+                            <p class="d-label">Priority</p>
+                            <span class="badge"
+                                  th:classappend="${item.priority.name()}"
+                                  th:text="${item.priority}"></span>
+                        </div>
+                        <div class="detail-item">
+                            <p class="d-label">Current status</p>
+                            <span class="badge"
+                                  th:classappend="${item.currentStatus.name()}"
+                                  th:text="${item.currentStatus}"></span>
+                        </div>
+                        <div class="detail-item">
+                            <p class="d-label">Registered</p>
+                            <p class="d-value"
+                               th:text="${#temporals.format(item.createdAt, 'dd MMM yyyy HH:mm')}"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(logs)}">
+                <button onclick="window.print()" class="export-btn">
+                    <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm1-14V3a1 1 0 00-1-1H9a1 1 0 00-1 1v4h8z"/></svg>
+                    Print / Export
+                </button>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-header-left">
+                            <div class="card-icon">
+                                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                            <span class="card-title">Event timeline</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="timeline">
+                            <div th:each="log, stat : ${logs}" class="tl-item">
+                                <div class="tl-left">
+                                    <div class="tl-dot"
+                                         th:classappend="${log.eventDescription.contains('OTP') ? 'otp' :
+                                                          log.eventDescription.contains('VERIFIED') ? 'verified' :
+                                                          log.eventDescription.contains('Custody') or log.eventDescription.contains('custody') ? 'custody' :
+                                                          log.eventDescription.contains('Dispute') or log.eventDescription.contains('DISPUTED') ? 'dispute' :
+                                                          log.eventDescription.contains('registered') ? 'first' : 'last'}">
+                                    </div>
+                                    <div class="tl-line" th:if="${!stat.last}"></div>
+                                </div>
+                                <div class="tl-content">
+                                    <p class="tl-event">
+                                        <span th:if="${log.eventDescription.contains('OTP sent')}">📤 </span>
+                                        <span th:if="${log.eventDescription.contains('collected') or log.eventDescription.contains('VERIFIED')}">✅ </span>
+                                        <span th:if="${log.eventDescription.contains('Custody') or log.eventDescription.contains('custody')}">🚚 </span>
+                                        <span th:if="${log.eventDescription.contains('Dispute') or log.eventDescription.contains('DISPUTED')}">⚠️ </span>
+                                        <span th:if="${log.eventDescription.contains('registered') and !log.eventDescription.contains('Status')}">📦 </span>
+                                        <span th:text="${log.eventDescription}"></span>
+                                    </p>
+                                    <p class="tl-meta">
+                                        <span th:text="${log.performedBy.fullName}"></span>
+                                        <span class="role-tag"
+                                              th:text="${log.performedBy.role.name().replace('_',' ')}"></span>
+                                        &nbsp;·&nbsp;
+                                        <span th:text="${#temporals.format(log.eventTimestamp, 'dd MMM yyyy HH:mm:ss')}"></span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${#lists.isEmpty(logs)}" class="empty-state">
+                No audit events found for this item.
+            </div>
+        </div>
+
+        <div th:if="${item == null}" class="empty-state">
+            Select a delivery item above to view its audit trail.
+        </div>
+
+    </div><!-- /page -->
+</div><!-- /main-wrap -->
+
+<script>
+    function filterItems() {
+        const courier     = document.getElementById('filterCourier').value.toLowerCase();
+        const destination = document.getElementById('filterDestination').value.toLowerCase();
+        // merge topbar search + panel search
+        const panelSearch = document.getElementById('searchInput').value.toLowerCase();
+        const topSearch   = document.getElementById('topbarSearch').value.toLowerCase();
+        const search      = panelSearch || topSearch;
+
+        document.querySelectorAll('#itemsList .item-row').forEach(row => {
+            const itemDest    = (row.getAttribute('data-destination') || '').toLowerCase();
+            const itemId      = (row.getAttribute('data-id')          || '').toLowerCase();
+            const itemCourier = (row.getAttribute('data-courier')     || '').toLowerCase();
+
+            const ok = (!courier     || itemCourier.includes(courier))
+                    && (!destination || itemDest.includes(destination))
+                    && (!search      || itemId.includes(search));
+
+            row.style.display = ok ? 'grid' : 'none';
+        });
+    }
+
+    function viewAudit() {
+        const selected = document.querySelector('input[name="itemSelect"]:checked');
+        if (selected) {
+            window.location.href = '/audit/' + selected.value;
+        } else {
+            alert('Please select a delivery item first.');
+        }
+    }
+
+    function toggleDD(e) {
+        e.stopPropagation();
+        document.getElementById('userDropdown').classList.toggle('open');
+    }
+    document.addEventListener('click', () => {
+        document.getElementById('userDropdown').classList.remove('open');
+    });
+</script>
+</body>
+</html>
