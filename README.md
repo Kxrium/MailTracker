@@ -1,4 +1,4 @@
-# JKUAT Mail & Package Delivery System
+# Mail and Package Tracker System
 
 A Spring Boot web application for tracking mail and package deliveries across
 a mail-delivery workflow — from dispatch, through in-transit custody
